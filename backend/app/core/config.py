@@ -38,21 +38,28 @@ class Settings(BaseSettings):
     STORAGE_PROVIDER: str = "local"  # local, s3, supabase
     STORAGE_LOCAL_DIR: str = "./uploads"
     STORAGE_ENDPOINT: str = ""
-    STORAGE_ACCESS_KEY: str = ""
-    STORAGE_SECRET_KEY: str = ""
-    STORAGE_BUCKET: str = "civiclink-evidence"
+    STORAGE_ACCESS_KEY: str = Field("", repr=False)
+    STORAGE_SECRET_KEY: str = Field("", repr=False)
+    STORAGE_BUCKET: str = ""
+    STORAGE_REGION: str = ""
     STORAGE_PUBLIC_BASE_URL: str = "http://127.0.0.1:8000/uploads"
+    STORAGE_PUBLIC_BASE_URL_S3: str = ""  # optional CDN/public URL prefix for the S3 bucket
 
-    # Maps
-    MAPS_PROVIDER: str = "osm"  # osm, mapbox, google
+    # Maps (OpenStreetMap tiles via Leaflet; no key required)
+    MAPS_PROVIDER: str = "osm"
     MAPS_API_KEY: str = ""
 
-    # Email & SMS
-    EMAIL_PROVIDER: str = "console"
-    EMAIL_API_KEY: str = ""
-    EMAIL_FROM: str = "notifications@civiclink.gov.in"
-    SMS_PROVIDER: str = "console"
-    SMS_API_KEY: str = ""
+    # Email (SendGrid) & SMS (Twilio). Anything other than a fully configured
+    # provider means the channel is DISABLED: nothing is sent and the result
+    # says so; there is never a simulated success.
+    EMAIL_PROVIDER: str = "disabled"  # sendgrid | disabled
+    EMAIL_API_KEY: str = Field("", repr=False)  # SendGrid API key
+    EMAIL_FROM: str = ""  # must be a SendGrid-verified sender address
+    SMS_PROVIDER: str = "disabled"  # twilio | disabled
+    SMS_API_KEY: str = Field("", repr=False)  # legacy, unused
+    TWILIO_ACCOUNT_SID: str = ""
+    TWILIO_AUTH_TOKEN: str = Field("", repr=False)
+    TWILIO_FROM_NUMBER: str = ""  # E.164, e.g. +1XXXXXXXXXX
 
     # AI Verification
     AI_VERIFICATION_PROVIDER: str = "heuristic"

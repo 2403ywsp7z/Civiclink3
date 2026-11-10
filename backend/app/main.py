@@ -6,12 +6,15 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.core.config import settings
+from sqlalchemy import text
+
 from app.core.database import engine, Base
+from app.services.storage import storage_service
 from app.api.v1 import (
     auth, users, roles, wards, departments, complaints,
     evidence, projects, reels, announcements, cleaning,
     emergency, municipal_officials, feedback, analytics,
-    audit_logs, notifications
+    audit_logs, notifications, system
 )
 
 
@@ -25,6 +28,8 @@ async def lifespan(app: FastAPI):
     # Initialize tables on startup
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+
+    system.log_integration_status()
 
     yield
 
@@ -74,15 +79,24 @@ async def global_exception_handler(request: Request, exc: Exception):
 # Health Check
 @app.get("/health", tags=["Health"])
 async def health_check():
-    return {
-        "status": "healthy",
-        "platform": "CivicLink Smart Municipal OS",
-        "version": "1.0.0",
-        "environment": settings.ENVIRONMENT,
-        "database": "connected",
-        "storage_provider": settings.STORAGE_PROVIDER,
-        "maps_provider": settings.MAPS_PROVIDER,
-    }
+    try:
+        async with engine.connect() as conn:
+            await conn.execute(text("SELECT 1"))
+        db_status = "connected"
+    except Exception:
+        db_status = "unavailable"
+    return JSONResponse(
+        status_code=status.HTTP_200_OK if db_status == "connected" else status.HTTP_503_SERVICE_UNAVAILABLE,
+        content={
+            "status": "healthy" if db_status == "connected" else "degraded",
+            "platform": "CivicLink Smart Municipal OS",
+            "version": "1.0.0",
+            "environment": settings.ENVIRONMENT,
+            "database": db_status,
+            "storage_provider": storage_service.name,
+            "maps_provider": settings.MAPS_PROVIDER,
+        },
+    )
 
 
 # Include all v1 routers
@@ -103,3 +117,4 @@ app.include_router(feedback.router, prefix=settings.API_V1_STR)
 app.include_router(analytics.router, prefix=settings.API_V1_STR)
 app.include_router(audit_logs.router, prefix=settings.API_V1_STR)
 app.include_router(notifications.router, prefix=settings.API_V1_STR)
+app.include_router(system.router, prefix=settings.API_V1_STR)
