@@ -92,8 +92,8 @@ class EmergencyServiceCreate(BaseModel):
     longitude: Optional[float] = None
     availability_status: EmergencyStatusEnum = EmergencyStatusEnum.AVAILABLE
     is_live_connected: bool = False
-    average_response_mins: int = 12
-    operational_hours: str = "24x7 Emergency Service"
+    average_response_mins: Optional[int] = None
+    operational_hours: Optional[str] = None
     notes: Optional[str] = None
 
 
@@ -110,8 +110,8 @@ class EmergencyServiceResponse(BaseModel):
     longitude: Optional[float] = None
     availability_status: EmergencyStatusEnum
     is_live_connected: bool
-    average_response_mins: int
-    operational_hours: str
+    average_response_mins: Optional[int] = None
+    operational_hours: Optional[str] = None
     notes: Optional[str] = None
     updated_at: datetime
 
@@ -129,7 +129,7 @@ class MunicipalOfficialCreate(BaseModel):
     official_email: Optional[str] = None
     official_phone: Optional[str] = None
     office_address: Optional[str] = None
-    office_hours: str = "Mon - Fri: 10:00 AM - 05:00 PM"
+    office_hours: Optional[str] = None
     public_responsibilities: Optional[str] = None
     photo_url: Optional[str] = None
     is_elected: bool = False
@@ -147,7 +147,7 @@ class MunicipalOfficialResponse(BaseModel):
     official_email: Optional[str] = None
     official_phone: Optional[str] = None
     office_address: Optional[str] = None
-    office_hours: str
+    office_hours: Optional[str] = None
     public_responsibilities: Optional[str] = None
     photo_url: Optional[str] = None
     is_elected: bool

@@ -92,8 +92,8 @@ class EmergencyService(Base):
     
     availability_status = Column(Enum(EmergencyStatusEnum), default=EmergencyStatusEnum.AVAILABLE, nullable=False)
     is_live_connected = Column(Boolean, default=False, nullable=False)  # If false, show "Live data unavailable"
-    average_response_mins = Column(Integer, default=12, nullable=False)
-    operational_hours = Column(String(100), default="24x7 Emergency Service", nullable=False)
+    average_response_mins = Column(Integer, nullable=True)  # NULL unless published by the service
+    operational_hours = Column(String(100), nullable=True)
     notes = Column(Text, nullable=True)
 
     updated_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc), nullable=False)
@@ -114,7 +114,7 @@ class MunicipalOfficial(Base):
     official_email = Column(String(255), nullable=True)
     official_phone = Column(String(50), nullable=True)
     office_address = Column(String(500), nullable=True)
-    office_hours = Column(String(255), default="Mon - Fri: 10:00 AM - 05:00 PM", nullable=False)
+    office_hours = Column(String(255), nullable=True)
     public_responsibilities = Column(Text, nullable=True)
     photo_url = Column(String(500), nullable=True)
     is_elected = Column(Boolean, default=False, nullable=False)

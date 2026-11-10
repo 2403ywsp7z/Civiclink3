@@ -51,7 +51,7 @@ class DevelopmentReel(Base):
     description = Column(Text, nullable=True)
     video_url = Column(String(500), nullable=False)
     thumbnail_url = Column(String(500), nullable=True)
-    duration_seconds = Column(Integer, default=30, nullable=False)
+    duration_seconds = Column(Integer, nullable=True)  # read from the uploaded file, NULL if unknown
 
     # Relationships to ward, project, author
     ward_id = Column(String(36), ForeignKey("wards.id", ondelete="CASCADE"), nullable=False, index=True)
@@ -63,7 +63,7 @@ class DevelopmentReel(Base):
     status = Column(String(20), default=ReelStatusEnum.PENDING, nullable=False, index=True)
 
     # Verification and publishing flags
-    is_official_verified = Column(Boolean, default=True, nullable=False)
+    is_official_verified = Column(Boolean, default=False, nullable=False)
     is_published = Column(Boolean, default=False, nullable=False, index=True)
 
     # Interaction metrics

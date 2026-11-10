@@ -1,19 +1,26 @@
 from typing import Optional
 from datetime import datetime
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
 
+# Unknown values are None (never an invented default); the UI shows "Data unavailable".
 class WardCreate(BaseModel):
     ward_number: int
     name: str
-    zone: str
-    health_score: float = 85.0
-    population: int = 50000
-    area_sq_km: float = 4.5
+    zone: Optional[str] = None
+    health_score: Optional[float] = None
+    population: Optional[int] = None
+    population_sc: Optional[int] = None
+    population_st: Optional[int] = None
+    area_sq_km: Optional[float] = None
     counselor_name: Optional[str] = None
     boundary_geojson: Optional[str] = None
-    center_latitude: float = 19.0760
-    center_longitude: float = 72.8777
+    center_latitude: Optional[float] = None
+    center_longitude: Optional[float] = None
+    lgd_ward_code: Optional[int] = None
+    census_town_code: Optional[str] = None
+    verification_status: Optional[str] = None
+    data_source: Optional[str] = None
 
 
 class WardUpdate(BaseModel):
@@ -21,25 +28,36 @@ class WardUpdate(BaseModel):
     zone: Optional[str] = None
     health_score: Optional[float] = None
     population: Optional[int] = None
+    population_sc: Optional[int] = None
+    population_st: Optional[int] = None
     area_sq_km: Optional[float] = None
     counselor_name: Optional[str] = None
     boundary_geojson: Optional[str] = None
     center_latitude: Optional[float] = None
     center_longitude: Optional[float] = None
+    lgd_ward_code: Optional[int] = None
+    verification_status: Optional[str] = None
 
 
 class WardResponse(BaseModel):
+    """Ward summary. The (large) boundary polygon is served by GET /wards/geojson."""
     id: str
     ward_number: int
     name: str
-    zone: str
-    health_score: float
-    population: int
-    area_sq_km: float
+    zone: Optional[str] = None
+    health_score: Optional[float] = None
+    population: Optional[int] = None
+    population_sc: Optional[int] = None
+    population_st: Optional[int] = None
+    area_sq_km: Optional[float] = None
     counselor_name: Optional[str] = None
-    boundary_geojson: Optional[str] = None
-    center_latitude: float
-    center_longitude: float
+    has_boundary: bool = False
+    center_latitude: Optional[float] = None
+    center_longitude: Optional[float] = None
+    lgd_ward_code: Optional[int] = None
+    census_town_code: Optional[str] = None
+    verification_status: Optional[str] = None
+    data_source: Optional[str] = None
     created_at: datetime
 
     class Config:
@@ -53,7 +71,7 @@ class DepartmentCreate(BaseModel):
     head_officer_name: Optional[str] = None
     contact_email: Optional[str] = None
     contact_phone: Optional[str] = None
-    sla_hours_default: int = 48
+    sla_hours_default: Optional[int] = None  # None = no SLA defined
 
 
 class DepartmentResponse(BaseModel):
@@ -64,7 +82,8 @@ class DepartmentResponse(BaseModel):
     head_officer_name: Optional[str] = None
     contact_email: Optional[str] = None
     contact_phone: Optional[str] = None
-    sla_hours_default: int
+    sla_hours_default: Optional[int] = None
+    data_source: Optional[str] = None
     created_at: datetime
 
     class Config:

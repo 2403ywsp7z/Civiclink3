@@ -73,11 +73,14 @@ class Complaint(Base):
     assigned_engineer_id = Column(String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
 
     # Location Details
-    latitude = Column(Float, nullable=False)
-    longitude = Column(Float, nullable=False)
+    # Either device GPS coordinates or a manually entered address is required.
+    latitude = Column(Float, nullable=True)
+    longitude = Column(Float, nullable=True)
     address = Column(String(500), nullable=True)
     landmark = Column(String(255), nullable=True)
-    is_gps_verified = Column(Boolean, default=True, nullable=False)
+    location_source = Column(String(20), nullable=True)  # GPS | MANUAL (NULL = legacy/unknown)
+    # True only when the coordinates came from the device geolocation API.
+    is_gps_verified = Column(Boolean, default=False, nullable=False)
 
     # Lifecycle & Resolution
     sla_deadline = Column(DateTime(timezone=True), nullable=True)

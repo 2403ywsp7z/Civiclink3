@@ -8,12 +8,13 @@ class ReelCreate(BaseModel):
     description: Optional[str] = None
     video_url: str
     thumbnail_url: Optional[str] = None
-    duration_seconds: int = 30
+    duration_seconds: Optional[int] = Field(None, ge=0)  # read from the uploaded file; None if unknown
     ward_id: str
     project_id: Optional[str] = None
     category: str
     # status is managed by backend, not user supplied
-    is_official_verified: bool = True
+    # Only ADMIN may mark a reel as officially verified (enforced in the endpoint).
+    is_official_verified: bool = False
     # is_published is set by backend depending on role
     is_published: bool = False
 
@@ -49,7 +50,7 @@ class ReelResponse(BaseModel):
     description: Optional[str] = None
     video_url: str
     thumbnail_url: Optional[str] = None
-    duration_seconds: int
+    duration_seconds: Optional[int] = None
     ward_id: str
     ward_name: Optional[str] = None
     ward_number: Optional[int] = None

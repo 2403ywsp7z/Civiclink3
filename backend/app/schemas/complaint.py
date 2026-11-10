@@ -77,8 +77,10 @@ class ComplaintCreate(BaseModel):
     category: ComplaintCategoryEnum
     ward_id: str
     department_id: Optional[str] = None
-    latitude: float
-    longitude: float
+    # Device GPS coordinates, or (latitude/longitude omitted) a manually entered address.
+    latitude: Optional[float] = Field(None, ge=-90, le=90)
+    longitude: Optional[float] = Field(None, ge=-180, le=180)
+    location_source: Optional[str] = Field(None, pattern="^(GPS|MANUAL)$")
     address: Optional[str] = None
     landmark: Optional[str] = None
     priority: ComplaintPriorityEnum = ComplaintPriorityEnum.MEDIUM
@@ -119,8 +121,10 @@ class ComplaintResponse(BaseModel):
     assigned_officer_name: Optional[str] = None
     assigned_engineer_id: Optional[str] = None
     assigned_engineer_name: Optional[str] = None
-    latitude: float
-    longitude: float
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
+    location_source: Optional[str] = None
+    is_gps_verified: bool = False
     address: Optional[str] = None
     landmark: Optional[str] = None
     sla_deadline: Optional[datetime] = None
