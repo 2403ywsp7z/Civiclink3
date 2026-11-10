@@ -253,3 +253,14 @@ def test_month_window_starts_at_midnight_and_is_contiguous():
         assert (start.day, start.hour, start.minute, start.second, start.microsecond) == (1, 0, 0, 0, 0)
     for (_, prev_end), (next_start, _) in zip(windows, windows[1:]):
         assert prev_end == next_start
+
+
+async def test_wards_without_stored_health_score_are_not_averaged(session):
+    # Imported wards have health_score NULL (unknown); they must not crash or count as 0.
+    await add_all(session, make_ward(1, health=None), make_ward(2, health=None))
+    data = await summary(session)
+    assert data["ward_health_score_avg"] is None
+
+    await add_all(session, make_ward(3, health=60.0))
+    data = await summary(session)
+    assert data["ward_health_score_avg"] == 60.0

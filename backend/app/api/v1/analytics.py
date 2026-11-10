@@ -110,7 +110,9 @@ async def get_analytics_summary(
     res_wards = await db.execute(ward_stmt)
     wards = res_wards.scalars().all()
     # NOTE: Ward.health_score is a stored value, not computed from complaint data.
-    ward_health_avg = round(sum(w.health_score for w in wards) / len(wards), 1) if wards else None
+    # Only wards that actually have a stored score are averaged (NULL = unknown).
+    stored_scores = [w.health_score for w in wards if w.health_score is not None]
+    ward_health_avg = round(sum(stored_scores) / len(stored_scores), 1) if stored_scores else None
 
     ward_perf = []
     for w in wards:
