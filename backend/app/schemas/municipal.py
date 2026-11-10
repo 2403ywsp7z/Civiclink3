@@ -235,15 +235,18 @@ class AnalyticsSummaryResponse(BaseModel):
     resolved_complaints: int
     in_progress_complaints: int
     pending_complaints: int
-    resolution_rate_pct: float
-    avg_resolution_hours: float
+    # Optional statistics are null when there is no underlying data (never a placeholder).
+    resolution_rate_pct: Optional[float] = None
+    avg_resolution_hours: Optional[float] = None
     total_projects: int
     completed_projects: int
     active_projects: int
     total_budget_allocated: float
     total_budget_spent: float
-    ward_health_score_avg: float
-    citizen_satisfaction_score: float
+    ward_health_score_avg: Optional[float] = None
+    citizen_satisfaction_score: Optional[float] = None
+    citizen_rating_count: int = 0
+    resolution_time_sample_count: int = 0
     category_distribution: Dict[str, int]
     status_distribution: Dict[str, int]
     ward_performance: List[Dict[str, Any]]

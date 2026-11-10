@@ -1,5 +1,5 @@
 from typing import Dict, Any, List, Optional
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy import select, func, and_, extract
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -13,6 +13,16 @@ from app.models.project import Project, ProjectStatusEnum
 from app.schemas.municipal import AnalyticsSummaryResponse
 
 router = APIRouter(prefix="/analytics", tags=["Ward & City Analytics"])
+
+
+def _month_window(now: datetime, months_back: int):
+    """Return [start, end) of the calendar month `months_back` months before `now`."""
+    month_index = now.year * 12 + (now.month - 1) - months_back
+    start = now.replace(year=month_index // 12, month=month_index % 12 + 1, day=1,
+                        hour=0, minute=0, second=0, microsecond=0)
+    next_index = month_index + 1
+    end = start.replace(year=next_index // 12, month=next_index % 12 + 1)
+    return start, end
 
 
 @router.get("/summary", response_model=AnalyticsSummaryResponse)
@@ -49,7 +59,8 @@ async def get_analytics_summary(
     in_prog_c = sum(1 for c in all_complaints if c.status in [ComplaintStatusEnum.IN_PROGRESS, ComplaintStatusEnum.ASSIGNED, ComplaintStatusEnum.UNDER_REVIEW])
     pending_c = sum(1 for c in all_complaints if c.status == ComplaintStatusEnum.SUBMITTED)
 
-    resolution_rate = round((resolved_c / total_c * 100), 1) if total_c > 0 else 100.0
+    # Statistics are None (not a placeholder) when there is no underlying data.
+    resolution_rate = round((resolved_c / total_c * 100), 1) if total_c > 0 else None
 
     # Calculate average resolution time in hours
     res_times = []
@@ -58,11 +69,11 @@ async def get_analytics_summary(
             delta_hrs = (c.resolved_at - c.created_at).total_seconds() / 3600.0
             if delta_hrs > 0:
                 res_times.append(delta_hrs)
-    avg_res_hours = round(sum(res_times) / len(res_times), 1) if res_times else 28.5
+    avg_res_hours = round(sum(res_times) / len(res_times), 1) if res_times else None
 
-    # Citizen satisfaction calculation from ratings
+    # Citizen satisfaction calculation from ratings (1-5 stars -> percentage)
     ratings = [c.citizen_rating for c in all_complaints if c.citizen_rating is not None]
-    citizen_sat = round((sum(ratings) / len(ratings) / 5.0 * 100), 1) if ratings else 92.4
+    citizen_sat = round((sum(ratings) / len(ratings) / 5.0 * 100), 1) if ratings else None
 
     # 2. Projects Aggregation
     project_base = select(Project)
@@ -91,16 +102,22 @@ async def get_analytics_summary(
         status_dist[s_key] = status_dist.get(s_key, 0) + 1
 
     # 5. Ward Performance Comparison
-    res_wards = await db.execute(select(Ward))
+    ward_stmt = select(Ward)
+    if effective_ward_id:
+        # Scoped requests only describe the scoped ward (previously every ward
+        # was listed with the scoped ward's complaint totals).
+        ward_stmt = ward_stmt.where(Ward.id == effective_ward_id)
+    res_wards = await db.execute(ward_stmt)
     wards = res_wards.scalars().all()
-    ward_health_avg = round(sum(w.health_score for w in wards) / len(wards), 1) if wards else 88.0
+    # NOTE: Ward.health_score is a stored value, not computed from complaint data.
+    ward_health_avg = round(sum(w.health_score for w in wards) / len(wards), 1) if wards else None
 
     ward_perf = []
     for w in wards:
-        w_complaints = [c for c in all_complaints if c.ward_id == w.id] if not effective_ward_id else all_complaints
+        w_complaints = [c for c in all_complaints if c.ward_id == w.id]
         w_resolved = sum(1 for c in w_complaints if c.status in [ComplaintStatusEnum.RESOLVED, ComplaintStatusEnum.CLOSED])
         w_total = len(w_complaints)
-        w_rate = round((w_resolved / w_total * 100), 1) if w_total > 0 else 100.0
+        w_rate = round((w_resolved / w_total * 100), 1) if w_total > 0 else None
 
         ward_perf.append({
             "ward_id": w.id,
@@ -116,8 +133,7 @@ async def get_analytics_summary(
     monthly_trend = []
     now = datetime.now(timezone.utc)
     for months_back in range(4, -1, -1):  # 4 months ago → current month
-        month_start = (now.replace(day=1) - timedelta(days=months_back * 30)).replace(day=1)
-        month_end = (month_start + timedelta(days=32)).replace(day=1)
+        month_start, month_end = _month_window(now, months_back)
 
         month_complaints = [
             c for c in all_complaints
@@ -152,6 +168,8 @@ async def get_analytics_summary(
         total_budget_spent=total_spent,
         ward_health_score_avg=ward_health_avg,
         citizen_satisfaction_score=citizen_sat,
+        citizen_rating_count=len(ratings),
+        resolution_time_sample_count=len(res_times),
         category_distribution=cat_dist,
         status_distribution=status_dist,
         ward_performance=ward_perf,
@@ -220,8 +238,7 @@ async def get_pothole_analytics(
     now = datetime.now(timezone.utc)
     monthly_trend = []
     for months_back in range(4, -1, -1):
-        month_start = (now.replace(day=1) - timedelta(days=months_back * 30)).replace(day=1)
-        month_end = (month_start + timedelta(days=32)).replace(day=1)
+        month_start, month_end = _month_window(now, months_back)
 
         try:
             month_potholes = [
@@ -250,7 +267,7 @@ async def get_pothole_analytics(
         "resolved": resolved,
         "in_progress": in_progress,
         "pending": pending,
-        "resolution_rate_pct": round((resolved / total * 100), 1) if total > 0 else 100.0,
+        "resolution_rate_pct": round((resolved / total * 100), 1) if total > 0 else None,
         "avg_resolution_hours": avg_resolution_hours,
         "by_severity": by_severity,
         "by_status": by_status,

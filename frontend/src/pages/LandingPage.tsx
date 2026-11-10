@@ -74,28 +74,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({ setCurrentTab }) => {
               className="px-7 py-4 rounded-2xl font-bold text-sm text-rose-300 bg-rose-950/40 hover:bg-rose-950/70 border border-rose-500/40 backdrop-blur-xl shadow-lg flex items-center gap-2 transition-all"
             >
               <PhoneCall className="w-5 h-5 text-rose-400 animate-pulse" />
-              Emergency 24x7
+              Emergency Contacts
             </button>
-          </div>
-
-          {/* Live Telemetry Ticker */}
-          <div className="pt-10 grid grid-cols-2 md:grid-cols-4 gap-3 max-w-4xl mx-auto">
-            <div className="p-4 rounded-2xl bg-slate-900/70 border border-slate-800 backdrop-blur-md">
-              <div className="text-2xl font-black text-white">92.4<span className="text-xs text-cyan-400 font-normal">/100</span></div>
-              <div className="text-[11px] text-slate-400 mt-0.5">Average Ward Health</div>
-            </div>
-            <div className="p-4 rounded-2xl bg-slate-900/70 border border-slate-800 backdrop-blur-md">
-              <div className="text-2xl font-black text-emerald-400">96.2%</div>
-              <div className="text-[11px] text-slate-400 mt-0.5">Resolution SLA Adherence</div>
-            </div>
-            <div className="p-4 rounded-2xl bg-slate-900/70 border border-slate-800 backdrop-blur-md">
-              <div className="text-2xl font-black text-cyan-400">100%</div>
-              <div className="text-[11px] text-slate-400 mt-0.5">GPS & Evidence Checksum</div>
-            </div>
-            <div className="p-4 rounded-2xl bg-slate-900/70 border border-slate-800 backdrop-blur-md">
-              <div className="text-2xl font-black text-amber-400">24x7</div>
-              <div className="text-[11px] text-slate-400 mt-0.5">Multi-Role Coordination</div>
-            </div>
           </div>
         </div>
       </section>

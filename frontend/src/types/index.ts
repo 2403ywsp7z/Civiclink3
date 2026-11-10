@@ -373,15 +373,21 @@ export interface AnalyticsSummary {
   resolved_complaints: number;
   in_progress_complaints: number;
   pending_complaints: number;
-  resolution_rate_pct: number;
-  avg_resolution_hours: number;
+  /** null when there are no complaints */
+  resolution_rate_pct: number | null;
+  /** null when no complaint has a valid resolution timestamp */
+  avg_resolution_hours: number | null;
   total_projects: number;
   completed_projects: number;
   active_projects: number;
   total_budget_allocated: number;
   total_budget_spent: number;
-  ward_health_score_avg: number;
-  citizen_satisfaction_score: number;
+  /** Average of the stored Ward.health_score column (not computed from activity) */
+  ward_health_score_avg: number | null;
+  /** null when no citizen ratings exist */
+  citizen_satisfaction_score: number | null;
+  citizen_rating_count: number;
+  resolution_time_sample_count: number;
   category_distribution: Record<string, number>;
   status_distribution: Record<string, number>;
   ward_performance: Array<{
@@ -391,7 +397,8 @@ export interface AnalyticsSummary {
     health_score: number;
     total_complaints: number;
     resolved_complaints: number;
-    resolution_rate_pct: number;
+    /** null when the ward has no complaints */
+    resolution_rate_pct: number | null;
   }>;
   monthly_trend: Array<{
     month: string;
