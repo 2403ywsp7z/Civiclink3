@@ -11,7 +11,6 @@ interface AuthContextType {
   logout: () => Promise<void>;
   hasRole: (roles: Role | Role[]) => boolean;
   refreshUser: () => Promise<void>;
-  switchDemoRole: (email: string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -79,10 +78,6 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     }
   };
 
-  const switchDemoRole = async (email: string) => {
-    await login(email, 'CivicLink@2026');
-  };
-
   const hasRole = (roles: Role | Role[]): boolean => {
     if (!user) return false;
     if (user.role === 'ADMIN') return true;
@@ -103,7 +98,6 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         logout,
         hasRole,
         refreshUser,
-        switchDemoRole,
       }}
     >
       {children}

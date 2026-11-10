@@ -6,22 +6,13 @@ import { api } from '../services/api';
 import { Ward } from '../types';
 import {
   Layers, Lock, Mail, User as UserIcon, Phone,
-  ArrowRight, ShieldCheck, Sparkles, RefreshCw, KeyRound
+  ArrowRight, ShieldCheck, RefreshCw, KeyRound
 } from 'lucide-react';
 
 interface AuthPageProps {
   initialMode?: 'login' | 'register';
   setCurrentTab: (tab: string) => void;
 }
-
-const DEMO_PERSONAS = [
-  { role: 'CITIZEN', name: 'Citizen Aarav', email: 'citizen.aarav@gmail.com', desc: 'Report & Track Own Grievances' },
-  { role: 'NAGAR_SEVAK', name: 'Nagar Sevak Priya', email: 'nagarsevak.ward12@civiclink.gov.in', desc: 'Ward 12 Administration' },
-  { role: 'OFFICER', name: 'Sanitation Officer Vikram', email: 'officer.sanitation@civiclink.gov.in', desc: 'Zonal Department Queue' },
-  { role: 'ENGINEER', name: 'Roads Engineer Ananya', email: 'engineer.roads@civiclink.gov.in', desc: 'Technical & Site Sign-off' },
-  { role: 'CONTRACTOR', name: 'Contractor Ramesh (Apex)', email: 'contractor.apex@civiclink.gov.in', desc: 'Contract Progress & Evidence' },
-  { role: 'ADMIN', name: 'Administrator Rajesh', email: 'admin@civiclink.gov.in', desc: 'Global Control & RBAC Matrix' },
-];
 
 export const AuthPage: React.FC<AuthPageProps> = ({
   initialMode = 'login',
@@ -46,13 +37,6 @@ export const AuthPage: React.FC<AuthPageProps> = ({
       if (w.length > 0) setSelectedWardId(w[0].id);
     });
   }, []);
-
-  const handleFillDemo = (demoEmail: string) => {
-    setEmail(demoEmail);
-    setPassword('CivicLink@2026');
-    setMode('login');
-    showToast('info', 'Demo Credentials Filled', `Email: ${demoEmail} | Password: CivicLink@2026`);
-  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -91,10 +75,10 @@ export const AuthPage: React.FC<AuthPageProps> = ({
     <div className="relative min-h-[92vh] flex items-center justify-center p-4 sm:p-6 lg:p-8">
       <AntigravityBackground density={60} />
 
-      <div className="relative z-10 w-full max-w-4xl grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
-        
-        {/* Left Side: Auth Card Form */}
-        <div className="md:col-span-7 bg-slate-900/90 rounded-3xl border border-cyan-500/30 shadow-2xl p-6 sm:p-8 backdrop-blur-2xl">
+      <div className="relative z-10 w-full max-w-xl">
+
+        {/* Auth Card Form */}
+        <div className="bg-slate-900/90 rounded-3xl border border-cyan-500/30 shadow-2xl p-6 sm:p-8 backdrop-blur-2xl">
           <div className="flex items-center justify-between mb-6">
             <div className="flex items-center gap-2.5">
               <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-cyan-500 to-blue-600 p-0.5 shadow-glow-cyan">
@@ -107,7 +91,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                   {mode === 'login' ? 'Sign In to CivicLink' : 'Citizen Registration'}
                 </h2>
                 <p className="text-[11px] text-slate-400">
-                  {mode === 'login' ? 'Enter credentials or select a demo persona below' : 'Create citizen portal profile for grievance redressal'}
+                  {mode === 'login' ? 'Enter your registered email address and password' : 'Create citizen portal profile for grievance redressal'}
                 </p>
               </div>
             </div>
@@ -147,7 +131,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                     <input
                       type="text"
                       required
-                      placeholder="e.g. Aarav Mehta"
+                      placeholder="Full name as per official ID"
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
                       className="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white outline-none focus:border-cyan-400"
@@ -163,7 +147,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                     <Phone className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
                     <input
                       type="tel"
-                      placeholder="+91 98200 XXXXX"
+                      placeholder="+91 XXXXX XXXXX"
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
                       className="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white outline-none focus:border-cyan-400"
@@ -199,7 +183,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                 <input
                   type="email"
                   required
-                  placeholder="e.g. citizen.aarav@gmail.com"
+                  placeholder="name@example.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white outline-none focus:border-cyan-400"
@@ -263,39 +247,6 @@ export const AuthPage: React.FC<AuthPageProps> = ({
               )}
             </button>
           </form>
-        </div>
-
-        {/* Right Side: Demo Persona Matrix Quick Fill */}
-        <div className="md:col-span-5 space-y-3">
-          <div className="p-5 rounded-3xl bg-slate-900/80 border border-cyan-500/20 backdrop-blur-xl shadow-xl">
-            <div className="flex items-center gap-2 text-cyan-400 font-bold text-xs uppercase tracking-wider mb-1">
-              <Sparkles className="w-4 h-4" /> 1-Click Demo Credentials
-            </div>
-            <p className="text-[11px] text-slate-400 mb-3">
-              Click any role to populate credentials and test their scoped dashboard view:
-            </p>
-
-            <div className="space-y-2">
-              {DEMO_PERSONAS.map((p) => (
-                <button
-                  key={p.email}
-                  type="button"
-                  onClick={() => handleFillDemo(p.email)}
-                  className="w-full p-2.5 rounded-xl bg-slate-950/80 hover:bg-cyan-950/50 border border-slate-800 hover:border-cyan-500/40 text-left transition-all group"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-xs text-white group-hover:text-cyan-300">
-                      {p.name}
-                    </span>
-                    <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-slate-800 text-slate-300">
-                      {p.role}
-                    </span>
-                  </div>
-                  <div className="text-[10px] text-slate-400 mt-0.5">{p.desc}</div>
-                </button>
-              ))}
-            </div>
-          </div>
         </div>
 
       </div>

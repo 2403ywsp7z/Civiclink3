@@ -3,7 +3,6 @@ import { ThemeProvider } from './context/ThemeContext';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { NotificationProvider } from './context/NotificationContext';
 import { Navbar } from './components/common/Navbar';
-// import { DemoBanner } from './components/common/DemoBanner'; // Demo banner removed
 import { LandingPage } from './pages/LandingPage';
 import { AuthPage } from './pages/AuthPage';
 import { CitizenDashboard } from './pages/citizen/CitizenDashboard';
@@ -72,9 +71,6 @@ const AppContent: React.FC = () => {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#090d16] text-slate-100 font-sans selection:bg-cyan-500/30 selection:text-cyan-200">
-      {/* Demo Persona Switcher Banner removed */}
-      <DemoBanner />
-
       {/* Main Navbar */}
       <Navbar currentTab={currentTab} setCurrentTab={setCurrentTab} />
 
