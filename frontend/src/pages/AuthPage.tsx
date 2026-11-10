@@ -38,6 +38,21 @@ export const AuthPage: React.FC<AuthPageProps> = ({
     });
   }, []);
 
+  // After a successful sign-in, open the dashboard that matches the user's role.
+  const [awaitingRedirect, setAwaitingRedirect] = useState(false);
+  useEffect(() => {
+    if (!awaitingRedirect || !user) return;
+    const tabs: Record<string, string> = {
+      ADMIN: 'admin-dashboard',
+      NAGAR_SEVAK: 'nagarsevak-dashboard',
+      OFFICER: 'officer-dashboard',
+      ENGINEER: 'engineer-dashboard',
+      CONTRACTOR: 'contractor-dashboard',
+    };
+    setAwaitingRedirect(false);
+    setCurrentTab(tabs[user.role] || 'citizen-dashboard');
+  }, [awaitingRedirect, user, setCurrentTab]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
@@ -46,7 +61,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
       if (mode === 'login') {
         await login(email.trim(), password);
         showToast('success', 'Welcome Back', 'Authentication successful.');
-        setCurrentTab('citizen-dashboard');
+        setAwaitingRedirect(true);
       } else {
         if (password !== confirmPassword) {
           showToast('error', 'Mismatch', 'Passwords do not match.');

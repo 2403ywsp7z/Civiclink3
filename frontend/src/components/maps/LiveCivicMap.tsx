@@ -257,6 +257,11 @@ export const LiveCivicMap: React.FC<LiveCivicMapProps> = ({ wardId, title }) => 
 
       <div className="relative w-full flex-1">
         <div ref={mapContainerRef} className="absolute inset-0 z-0" />
+        {isLoading && (
+          <div className="absolute inset-0 z-[500] flex items-center justify-center gap-2 bg-slate-950/60 text-xs text-cyan-300">
+            <RefreshCw className="w-4 h-4 animate-spin" /> Loading ward boundaries and map data…
+          </div>
+        )}
         {nothingToShow && (
           <div className="absolute inset-0 z-[500] flex items-center justify-center bg-slate-950/85 text-xs text-slate-400 text-center p-6">
             No ward boundaries or located complaints are available yet.
