@@ -3,7 +3,6 @@ import json
 from datetime import datetime, timezone
 from typing import Dict, Any, Optional, Tuple
 from app.models.complaint import VerificationStatusEnum, EvidenceSourceEnum
-from app.core.config import settings
 
 
 def calculate_haversine_distance(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
@@ -20,12 +19,15 @@ def calculate_haversine_distance(lat1: float, lon1: float, lat2: float, lon2: fl
 
 class EvidenceVerificationService:
     """
-    Production-oriented verification pipeline analyzing:
-    - Capture source (Direct camera capture vs uploaded file)
-    - Geolocation consistency (reported complaint location vs image metadata coords)
-    - Timestamp correlation (upload time vs capture timestamp)
-    - File integrity & duplicate hash checks
-    - Pluggable external AI vision authenticity endpoint
+    Heuristic plausibility checks (NOT independent proof of authenticity):
+    - Capture source as declared by the client (camera vs file upload)
+    - Distance between the complaint location and coordinates attached to the
+      evidence (both are client-reported; no EXIF parsing is performed)
+    - Capture timestamp vs submission time
+    - Exact-duplicate SHA-256 hash against previously stored evidence
+
+    The resulting score is a heuristic and is labelled as such in the UI.
+    No external AI service is called (AI_VERIFICATION_PROVIDER is informational).
     """
 
     async def verify_evidence(
@@ -33,8 +35,8 @@ class EvidenceVerificationService:
         file_url: str,
         file_type: str,
         source: EvidenceSourceEnum,
-        reported_lat: float,
-        reported_lon: float,
+        reported_lat: Optional[float],
+        reported_lon: Optional[float],
         evidence_lat: Optional[float] = None,
         evidence_lon: Optional[float] = None,
         captured_at: Optional[datetime] = None,
@@ -65,25 +67,26 @@ class EvidenceVerificationService:
         # 2. Source Evaluation
         if source == EvidenceSourceEnum.CAMERA_CAPTURE:
             confidence_score += 0.25
-            notes.append("Direct camera capture stream authenticated.")
+            notes.append("Client reports a direct camera capture (not independently verified).")
         else:
             notes.append("File uploaded from gallery/storage.")
 
         # 3. GPS Proximity Evaluation
-        if evidence_lat is not None and evidence_lon is not None:
+        if (evidence_lat is not None and evidence_lon is not None
+                and reported_lat is not None and reported_lon is not None):
             flags["has_gps"] = True
             dist = calculate_haversine_distance(reported_lat, reported_lon, evidence_lat, evidence_lon)
             flags["gps_distance_meters"] = round(dist, 1)
 
             if dist <= 200:  # within 200m
                 confidence_score += 0.2
-                notes.append(f"GPS metadata matches complaint incident site (distance: {round(dist)}m).")
+                notes.append(f"Client-reported evidence location is near the complaint location ({round(dist)}m).")
             elif dist <= 1000:  # within 1km
                 confidence_score += 0.05
-                notes.append(f"GPS metadata is within 1km radius ({round(dist)}m).")
+                notes.append(f"Client-reported evidence location is within 1km ({round(dist)}m).")
             else:
                 confidence_score -= 0.3
-                notes.append(f"GPS discrepancy: Image coordinates are {round(dist / 1000, 1)}km away from reported location.")
+                notes.append(f"Location discrepancy: evidence coordinates are {round(dist / 1000, 1)}km from the complaint location.")
 
         # 4. Timestamp Correlation
         now = datetime.now(timezone.utc)
@@ -100,18 +103,13 @@ class EvidenceVerificationService:
                 confidence_score -= 0.15
                 notes.append("Capture timestamp is older than 30 days.")
 
-        # 5. External AI Verification Adapter (if configured)
-        if settings.AI_VERIFICATION_PROVIDER == "external_api" and settings.AI_VERIFICATION_API_KEY:
-            # External AI API Hook placeholder (e.g., Hive AI / Google Cloud Vision)
-            pass
-
         # Clamp confidence score
         confidence_score = max(0.0, min(1.0, confidence_score))
 
         # Determine Final Status
         if confidence_score >= 0.75:
             status = VerificationStatusEnum.VERIFIED
-            summary = "Evidence verified with high spatial and temporal confidence."
+            summary = "Heuristic checks passed (not an independent authenticity verification)."
         elif confidence_score >= 0.45:
             status = VerificationStatusEnum.NEEDS_REVIEW
             summary = "Evidence passed basic checks but requires standard administrative review."

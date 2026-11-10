@@ -36,18 +36,19 @@ async def upload_evidence_file(
     v_score = 0.5
     v_notes = "Evidence received."
 
-    if latitude is not None and longitude is not None:
-        v_status, v_score, v_notes, flags = await evidence_verifier.verify_evidence(
-            file_url=file_url,
-            file_type=file.content_type,
-            source=source,
-            reported_lat=latitude,
-            reported_lon=longitude,
-            evidence_lat=latitude,
-            evidence_lon=longitude,
-            captured_at=captured_at,
-            sha256_hash=sha256_hash,
-        )
+    # Preliminary heuristic only; the authoritative check runs when the
+    # evidence is attached to a complaint (POST /complaints).
+    v_status, v_score, v_notes, flags = await evidence_verifier.verify_evidence(
+        file_url=file_url,
+        file_type=file.content_type,
+        source=source,
+        reported_lat=latitude,
+        reported_lon=longitude,
+        evidence_lat=None,
+        evidence_lon=None,
+        captured_at=captured_at,
+        sha256_hash=sha256_hash,
+    )
 
     return {
         "file_url": file_url,

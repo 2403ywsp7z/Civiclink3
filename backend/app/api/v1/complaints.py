@@ -23,13 +23,14 @@ from app.schemas.complaint import (
 )
 from app.services.audit import audit_logger
 from app.services.evidence_verification import evidence_verifier
+from app.services.storage import storage_service
 
 router = APIRouter(prefix="/complaints", tags=["Complaints"])
 
 
 def generate_tracking_number() -> str:
     rand_digits = random.randint(10000, 99999)
-    return f"CIV-2026-{rand_digits}"
+    return f"CIV-{datetime.now(timezone.utc).year}-{rand_digits}"
 
 
 def serialize_complaint(c: Complaint) -> ComplaintResponse:
@@ -58,6 +59,8 @@ def serialize_complaint(c: Complaint) -> ComplaintResponse:
         assigned_engineer_name=c.assigned_engineer.full_name if c.assigned_engineer else None,
         latitude=c.latitude,
         longitude=c.longitude,
+        location_source=c.location_source,
+        is_gps_verified=bool(c.is_gps_verified),
         address=c.address,
         landmark=c.landmark,
         sla_deadline=c.sla_deadline,
@@ -296,37 +299,55 @@ async def create_complaint(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
-    tracking_no = generate_tracking_number()
-    
-    # Calculate SLA deadline default (48 hours)
-    sla_deadline = datetime.now(timezone.utc) + timedelta(hours=48)
+    # --- Location: real device GPS, or a manually entered address + ward. ---
+    has_coords = payload.latitude is not None and payload.longitude is not None
+    if (payload.latitude is None) != (payload.longitude is None):
+        raise HTTPException(status_code=422, detail="Provide both latitude and longitude, or neither.")
+    address = (payload.address or "").strip() or None
+    if not has_coords and not address:
+        raise HTTPException(
+            status_code=422,
+            detail="A location is required: capture device GPS, or enter the address manually.",
+        )
+    location_source = payload.location_source or ("GPS" if has_coords else "MANUAL")
+    if location_source == "GPS" and not has_coords:
+        raise HTTPException(status_code=422, detail="location_source=GPS requires latitude and longitude.")
 
-    # Auto-resolve department from category if not provided
+    ward_res = await db.execute(select(Ward.id).where(Ward.id == payload.ward_id))
+    if ward_res.scalar() is None:
+        raise HTTPException(status_code=422, detail="Unknown ward. Select the ward where the issue is located.")
+
+    tracking_no = generate_tracking_number()
+
+    # Auto-resolve department from category if not provided. Only departments
+    # that actually exist are used; there is no "first department" fallback, so
+    # unmapped categories stay unassigned for manual triage.
     dept_id = payload.department_id
     if not dept_id:
-        # Map category to department code (matches seeded department codes)
         dept_code_map = {
-            ComplaintCategoryEnum.ROADS_POTHOLES: "RDS",
-            ComplaintCategoryEnum.GARBAGE_WASTE: "SAN",
-            ComplaintCategoryEnum.SANITATION: "SAN",
-            ComplaintCategoryEnum.WATER_LEAKAGE: "WTR",
-            ComplaintCategoryEnum.DRAINAGE: "WTR",
-            ComplaintCategoryEnum.HEALTH: "HLT",
-            ComplaintCategoryEnum.STREETLIGHTS: "PWR",
-            ComplaintCategoryEnum.ELECTRICITY: "PWR",
+            ComplaintCategoryEnum.ROADS_POTHOLES: ["PWD", "RDS"],
+            ComplaintCategoryEnum.GARBAGE_WASTE: ["SAN"],
+            ComplaintCategoryEnum.SANITATION: ["SAN"],
+            ComplaintCategoryEnum.WATER_LEAKAGE: ["WTR"],
+            ComplaintCategoryEnum.DRAINAGE: ["WTR"],
+            ComplaintCategoryEnum.HEALTH: ["HLT"],
+            ComplaintCategoryEnum.STREETLIGHTS: ["PWR"],
+            ComplaintCategoryEnum.ELECTRICITY: ["PWR"],
         }
-        dept_code = dept_code_map.get(payload.category, "RDS")
+        for dept_code in dept_code_map.get(payload.category, []):
+            dept_res = await db.execute(select(Department).where(Department.code == dept_code))
+            dept_obj = dept_res.scalars().first()
+            if dept_obj:
+                dept_id = dept_obj.id
+                break
 
-        dept_res = await db.execute(select(Department).where(Department.code == dept_code))
-        dept_obj = dept_res.scalars().first()
-        if dept_obj:
-            dept_id = dept_obj.id
-        else:
-            # Fallback to first available dept
-            first_dept = await db.execute(select(Department).limit(1))
-            first_obj = first_dept.scalars().first()
-            if first_obj:
-                dept_id = first_obj.id
+    # SLA deadline only when the responsible department defines one.
+    sla_deadline = None
+    if dept_id:
+        sla_res = await db.execute(select(Department.sla_hours_default).where(Department.id == dept_id))
+        sla_hours = sla_res.scalar()
+        if sla_hours:
+            sla_deadline = datetime.now(timezone.utc) + timedelta(hours=sla_hours)
 
     new_complaint = Complaint(
         tracking_number=tracking_no,
@@ -340,7 +361,9 @@ async def create_complaint(
         department_id=dept_id,
         latitude=payload.latitude,
         longitude=payload.longitude,
-        address=payload.address,
+        location_source=location_source,
+        is_gps_verified=(location_source == "GPS"),
+        address=address,
         landmark=payload.landmark,
         sla_deadline=sla_deadline,
         is_closed_by_citizen=False,
@@ -353,7 +376,11 @@ async def create_complaint(
         complaint_id=new_complaint.id,
         from_status=None,
         to_status=ComplaintStatusEnum.SUBMITTED,
-        remarks="Complaint submitted by citizen with GPS coordinates and media evidence.",
+        remarks=(
+            "Complaint submitted by citizen"
+            + (" with device GPS location" if location_source == "GPS" else " with a manually entered address")
+            + (f" and {len(payload.evidence_items)} evidence file(s)." if payload.evidence_items else ".")
+        ),
         changed_by_id=current_user.id,
         changed_by_name=current_user.full_name,
         changed_by_role=current_user.role.value,
@@ -362,23 +389,35 @@ async def create_complaint(
 
     # Attach evidence items and run verification pipeline
     if payload.evidence_items:
+        hash_rows = await db.execute(
+            select(ComplaintEvidence.sha256_hash).where(ComplaintEvidence.sha256_hash.is_not(None))
+        )
+        existing_hashes = {h for (h,) in hash_rows.all()}
         for ev in payload.evidence_items:
-            v_status = VerificationStatusEnum.UNVERIFIED
-            v_score = 0.5
-            v_notes = "Evidence processed."
+            # The checksum must match the bytes we actually stored; otherwise it is dropped
+            # rather than shown as "verified".
+            stored_hash = await storage_service.stored_sha256(ev.file_url)
+            if stored_hash is None:
+                raise HTTPException(status_code=422, detail="Evidence file was not uploaded through CivicLink storage.")
+            if ev.sha256_hash and ev.sha256_hash != stored_hash:
+                raise HTTPException(status_code=422, detail="Evidence checksum does not match the stored file.")
+            ev.sha256_hash = stored_hash
 
-            # Verify spatial and metadata correlation
+            # Evidence coordinates are the same client-reported location (no EXIF
+            # parsing), so they are not used as an independent proximity signal.
             v_status, v_score, v_notes, flags = await evidence_verifier.verify_evidence(
                 file_url=ev.file_url,
                 file_type=ev.file_type,
                 source=ev.source,
                 reported_lat=payload.latitude,
                 reported_lon=payload.longitude,
-                evidence_lat=ev.latitude,
-                evidence_lon=ev.longitude,
+                evidence_lat=None,
+                evidence_lon=None,
                 captured_at=ev.captured_at,
                 sha256_hash=ev.sha256_hash,
+                existing_hashes=existing_hashes,
             )
+            existing_hashes.add(stored_hash)
 
             evidence_record = ComplaintEvidence(
                 complaint_id=new_complaint.id,

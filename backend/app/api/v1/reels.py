@@ -14,6 +14,7 @@ from app.schemas.reel import (
     ReelCreate, ReelUpdate, ReelCommentCreate, ReelCommentResponse, ReelResponse
 )
 from app.services.audit import audit_logger
+from app.services.storage import storage_service
 
 router = APIRouter(prefix="/reels", tags=["Development Reels"])
 
@@ -122,10 +123,23 @@ async def create_reel(
         # Citizens cannot publish directly; force pending status
         payload.is_published = False
     if current_user.role == RoleEnum.CONTRACTOR:
-        # Assume User model has a relationship `assigned_projects` returning list of project IDs
-        if payload.project_id not in getattr(current_user, "assigned_project_ids", []):
+        project = None
+        if payload.project_id:
+            project = (await db.execute(select(Project).where(Project.id == payload.project_id))).scalars().first()
+        if not project or project.contractor_id != current_user.id:
             raise HTTPException(status_code=403, detail="Contractors may only upload reels for their assigned projects.")
         payload.is_published = False
+    if current_user.role == RoleEnum.NAGAR_SEVAK and current_user.ward_id and payload.ward_id != current_user.ward_id:
+        raise HTTPException(status_code=403, detail="Nagar Sevaks may only upload reels for their own ward.")
+    # Only an administrator can mark a reel as officially verified.
+    if current_user.role != RoleEnum.ADMIN:
+        payload.is_official_verified = False
+
+    # Media must be a real file uploaded through CivicLink storage (no external/stock URLs).
+    if await storage_service.stored_sha256(payload.video_url) is None:
+        raise HTTPException(status_code=422, detail="Upload the reel video file first; external video URLs are not accepted.")
+    if payload.thumbnail_url and await storage_service.stored_sha256(payload.thumbnail_url) is None:
+        raise HTTPException(status_code=422, detail="Upload the thumbnail image first; external image URLs are not accepted.")
 
     # Prevent duplicate video URLs (external links)
     dup_stmt = select(DevelopmentReel).where(DevelopmentReel.video_url == payload.video_url)
