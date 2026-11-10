@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useNotifications } from '../../context/NotificationContext';
 import { api } from '../../services/api';
+import { LoadErrorBanner } from '../../components/common/LoadErrorBanner';
 import {
   Complaint, Project, DevelopmentReel, Announcement,
   CleaningSchedule, CitizenFeedback
@@ -13,6 +14,7 @@ import { ReelUploadModal } from '../../components/reels/ReelUploadModal';
 import { WardAnalyticsDashboard } from '../../components/analytics/WardAnalyticsDashboard';
 import { LiveCivicMap } from '../../components/maps/LiveCivicMap';
 import { StatusBadge } from '../../components/common/StatusBadge';
+import { wardLabel, wardShort, orUnavailable } from '../../utils/display';
 import {
   Building2, Video, Megaphone, Calendar, MessageSquare,
   Activity, CheckCircle, Clock, PlusCircle, RefreshCw,
@@ -48,9 +50,11 @@ export const NagarSevakDashboard: React.FC = () => {
   const [isUpdatingStatus, setIsUpdatingStatus] = useState<boolean>(false);
 
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const fetchWardData = async () => {
     setIsLoading(true);
+    setLoadError(null);
     try {
       const [c, p, a, cs, f] = await Promise.all([
         api.getComplaints({ ward_id: user?.ward_id || undefined }),
@@ -64,8 +68,8 @@ export const NagarSevakDashboard: React.FC = () => {
       setAnnouncements(a);
       setCleaningSchedules(cs);
       setFeedbacks(f);
-    } catch (e) {
-      // ignore
+    } catch (e: any) {
+      setLoadError(e?.message || 'Request failed.');
     } finally {
       setIsLoading(false);
     }
@@ -84,7 +88,7 @@ export const NagarSevakDashboard: React.FC = () => {
         ward_id: user?.ward_id,
         priority: newAnnPriority,
       });
-      showToast('success', 'Announcement Published', 'Broadcasted across Ward 12 citizen feeds.');
+      showToast('success', 'Announcement Published', `Published to ${user?.ward_number ? `Ward ${user.ward_number}` : 'your ward'} citizen feeds.`);
       setShowNewAnnouncement(false);
       setNewAnnTitle('');
       setNewAnnContent('');
@@ -129,18 +133,19 @@ export const NagarSevakDashboard: React.FC = () => {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+      <LoadErrorBanner message={loadError} onRetry={() => fetchWardData()} />
       {/* Header Banner */}
       <div className="p-6 sm:p-8 rounded-3xl bg-gradient-to-r from-slate-900 via-amber-950/30 to-slate-900 border border-amber-500/30 shadow-2xl flex flex-wrap items-center justify-between gap-6">
         <div>
           <div className="flex items-center gap-2 text-xs font-bold text-amber-400 uppercase tracking-wider mb-1">
             <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
-            Elected Representative Dashboard • {user?.ward_name || 'Ward 12 (Central)'}
+            Elected Representative Dashboard • {wardLabel(user?.ward_number, user?.ward_name)}
           </div>
           <h1 className="text-2xl sm:text-3xl font-black text-white">
             Nagar Sevak: {user?.full_name}
           </h1>
           <p className="text-xs sm:text-sm text-slate-300 mt-1">
-            Scoped to Ward #{user?.ward_number || 12}. Manage infrastructure, publish reels, and monitor sanitation.
+            Scoped to {wardShort(user?.ward_number)}. Manage infrastructure, publish reels, and monitor sanitation.
           </p>
         </div>
 
@@ -193,9 +198,9 @@ export const NagarSevakDashboard: React.FC = () => {
           <div className="space-y-4">
             <h3 className="text-lg font-bold text-white flex items-center gap-2">
               <MapPin className="w-5 h-5 text-amber-400" />
-              Ward 12 Active Operations Map
+              {wardShort(user?.ward_number)} Operations Map
             </h3>
-            <LiveCivicMap onSelectComplaint={(c) => setSelectedComplaint(c)} />
+            <LiveCivicMap wardId={user?.ward_id} />
           </div>
         </div>
       )}
@@ -205,7 +210,7 @@ export const NagarSevakDashboard: React.FC = () => {
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="text-lg font-bold text-white">
-              Ward #{user?.ward_number || 12} Grievance Worklist
+              {wardShort(user?.ward_number)} Grievance Worklist
             </h3>
             <button onClick={fetchWardData} className="text-xs text-amber-400 hover:underline flex items-center gap-1">
               <RefreshCw className={`w-3 h-3 ${isLoading ? 'animate-spin' : ''}`} /> Refresh
@@ -228,7 +233,7 @@ export const NagarSevakDashboard: React.FC = () => {
       {activeTab === 'PROJECTS' && (
         <div className="space-y-4">
           <h3 className="text-lg font-bold text-white">
-            Ward #{user?.ward_number || 12} Capital Works & Development Projects
+            {wardShort(user?.ward_number)} Capital Works & Development Projects
           </h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {projects.map((p) => (
@@ -250,7 +255,7 @@ export const NagarSevakDashboard: React.FC = () => {
                 </div>
                 <div className="flex items-center justify-between text-[11px] text-slate-400 pt-2 border-t border-slate-800">
                   <span>Budget: ₹{(p.budget_inr / 100000).toFixed(1)} Lakhs</span>
-                  <span>Contractor: {p.contractor_name || 'Apex Infra'}</span>
+                  <span>Contractor: {orUnavailable(p.contractor_name)}</span>
                 </div>
               </div>
             ))}
@@ -270,7 +275,7 @@ export const NagarSevakDashboard: React.FC = () => {
       {activeTab === 'ANNOUNCEMENTS' && (
         <div className="space-y-6">
           <div className="flex items-center justify-between">
-            <h3 className="text-lg font-bold text-white">Ward 12 Announcements</h3>
+            <h3 className="text-lg font-bold text-white">{wardShort(user?.ward_number)} Announcements</h3>
             <button
               onClick={() => setShowNewAnnouncement(!showNewAnnouncement)}
               className="px-4 py-2 rounded-xl text-xs font-bold bg-amber-500 text-slate-950 hover:bg-amber-400 flex items-center gap-1.5"
@@ -344,7 +349,7 @@ export const NagarSevakDashboard: React.FC = () => {
       {/* View: Sanitation Schedules */}
       {activeTab === 'CLEANING' && (
         <div className="space-y-4">
-          <h3 className="text-lg font-bold text-white">Ward 12 Sanitation & Waste Cleaning Schedule</h3>
+          <h3 className="text-lg font-bold text-white">{wardShort(user?.ward_number)} Sanitation & Waste Cleaning Schedule</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {cleaningSchedules.map((cs) => (
               <div key={cs.id} className="p-4 rounded-2xl bg-slate-900 border border-slate-800 space-y-2 text-xs">
@@ -368,7 +373,7 @@ export const NagarSevakDashboard: React.FC = () => {
       {/* View: Feedback */}
       {activeTab === 'FEEDBACK' && (
         <div className="space-y-4">
-          <h3 className="text-lg font-bold text-white">Ward 12 Citizen Feedback & Redressal</h3>
+          <h3 className="text-lg font-bold text-white">{wardShort(user?.ward_number)} Citizen Feedback & Redressal</h3>
           <div className="space-y-3">
             {feedbacks.map((f) => (
               <div key={f.id} className="p-4 rounded-2xl bg-slate-900 border border-slate-800 space-y-2 text-xs">

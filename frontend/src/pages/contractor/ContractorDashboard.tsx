@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useNotifications } from '../../context/NotificationContext';
 import { api } from '../../services/api';
+import { LoadErrorBanner } from '../../components/common/LoadErrorBanner';
 import { Project } from '../../types';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import {
@@ -20,14 +21,16 @@ export const ContractorDashboard: React.FC = () => {
   const [progressVal, setProgressVal] = useState<number>(70);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const fetchContractorProjects = async () => {
     setIsLoading(true);
+    setLoadError(null);
     try {
       const data = await api.getProjects();
       setProjects(data);
-    } catch (e) {
-      // ignore
+    } catch (e: any) {
+      setLoadError(e?.message || 'Request failed.');
     } finally {
       setIsLoading(false);
     }
@@ -62,12 +65,13 @@ export const ContractorDashboard: React.FC = () => {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+      <LoadErrorBanner message={loadError} onRetry={() => fetchContractorProjects()} />
       {/* Header Banner */}
       <div className="p-6 sm:p-8 rounded-3xl bg-gradient-to-r from-slate-900 via-orange-950/30 to-slate-900 border border-orange-500/30 shadow-2xl flex flex-wrap items-center justify-between gap-6">
         <div>
           <div className="flex items-center gap-2 text-xs font-bold text-orange-400 uppercase tracking-wider mb-1">
             <span className="w-2 h-2 rounded-full bg-orange-400 animate-pulse" />
-            Contractor Work Order Hub • {user?.organization_name || 'Apex Municipal Infrastructure Ltd.'}
+            Contractor Work Order Hub • {user?.organization_name || 'Organisation not recorded'}
           </div>
           <h1 className="text-2xl sm:text-3xl font-black text-white">
             Contractor: {user?.full_name}

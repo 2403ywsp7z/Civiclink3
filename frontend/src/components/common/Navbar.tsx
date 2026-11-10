@@ -41,7 +41,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentTab, setCurrentTab }) => 
     { id: 'projects', label: 'Projects', icon: Building2 },
     { id: 'reels', label: 'Development Reels', icon: Video },
     { id: 'announcements', label: 'Announcements', icon: Megaphone },
-    { id: 'emergency', label: 'Emergency 24x7', icon: PhoneCall, highlight: true },
+    { id: 'emergency', label: 'Emergency Contacts', icon: PhoneCall, highlight: true },
     { id: 'cleaning', label: 'Cleaning', icon: Calendar },
     { id: 'directory', label: 'Directory', icon: Compass },
   ];
@@ -53,19 +53,19 @@ export const Navbar: React.FC<NavbarProps> = ({ currentTab, setCurrentTab }) => 
     switch (user.role) {
       case 'NAGAR_SEVAK':
         return [
-          { id: 'nagarsevak-dashboard', label: 'Ward 12 Hub', icon: Building2 },
+          { id: 'nagarsevak-dashboard', label: user.ward_number ? `Ward ${user.ward_number} Hub` : 'Ward Hub (Ward not assigned)', icon: Building2 },
           { id: 'projects', label: 'Ward Projects', icon: Building2 },
           { id: 'reels', label: 'Ward Reels', icon: Video },
           { id: 'announcements', label: 'Announcements', icon: Megaphone },
           { id: 'cleaning', label: 'Sanitation', icon: Calendar },
-          { id: 'emergency', label: 'Emergency 24x7', icon: PhoneCall, highlight: true },
+          { id: 'emergency', label: 'Emergency Contacts', icon: PhoneCall, highlight: true },
         ];
       case 'OFFICER':
         return [
           { id: 'officer-dashboard', label: 'Dept Queue', icon: Clock },
           { id: 'projects', label: 'Projects', icon: Building2 },
           { id: 'cleaning', label: 'Cleaning Rosters', icon: Calendar },
-          { id: 'emergency', label: 'Emergency 24x7', icon: PhoneCall, highlight: true },
+          { id: 'emergency', label: 'Emergency Contacts', icon: PhoneCall, highlight: true },
           { id: 'directory', label: 'Directory', icon: Compass },
         ];
       case 'ENGINEER':
@@ -88,7 +88,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentTab, setCurrentTab }) => 
           { id: 'projects', label: 'All Projects', icon: Building2 },
           { id: 'reels', label: 'Reels', icon: Video },
           { id: 'announcements', label: 'Announcements', icon: Megaphone },
-          { id: 'emergency', label: 'Emergency 24x7', icon: PhoneCall, highlight: true },
+          { id: 'emergency', label: 'Emergency Contacts', icon: PhoneCall, highlight: true },
         ];
       case 'CITIZEN':
       default:
@@ -97,7 +97,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentTab, setCurrentTab }) => 
           { id: 'projects', label: 'Ward Projects', icon: Building2 },
           { id: 'reels', label: 'Development Reels', icon: Video },
           { id: 'announcements', label: 'Announcements', icon: Megaphone },
-          { id: 'emergency', label: 'Emergency 24x7', icon: PhoneCall, highlight: true },
+          { id: 'emergency', label: 'Emergency Contacts', icon: PhoneCall, highlight: true },
           { id: 'cleaning', label: 'Cleaning', icon: Calendar },
           { id: 'directory', label: 'Directory', icon: Compass },
         ];

@@ -2,12 +2,14 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useNotifications } from '../../context/NotificationContext';
 import { api } from '../../services/api';
+import { LoadErrorBanner } from '../../components/common/LoadErrorBanner';
 import { User, Ward, Department, Role } from '../../types';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { PermissionMatrixEditor } from '../../components/admin/PermissionMatrixEditor';
 import { AuditLogViewer } from '../../components/admin/AuditLogViewer';
 import { WardAnalyticsDashboard } from '../../components/analytics/WardAnalyticsDashboard';
 import { LiveCivicMap } from '../../components/maps/LiveCivicMap';
+import { IntegrationStatusPanel } from '../../components/admin/IntegrationStatusPanel';
 import {
   ShieldAlert, Users, KeyRound, Activity, Database,
   Settings, RefreshCw, UserCheck, PlusCircle, CheckCircle,
@@ -32,9 +34,11 @@ export const AdminDashboard: React.FC = () => {
   const [newDesig, setNewDesig] = useState<string>('');
 
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const fetchAdminData = async () => {
     setIsLoading(true);
+    setLoadError(null);
     try {
       const [u, w, d] = await Promise.all([
         api.getUsers(),
@@ -44,8 +48,8 @@ export const AdminDashboard: React.FC = () => {
       setUsersList(u);
       setWards(w);
       setDepartments(d);
-    } catch (e) {
-      // ignore
+    } catch (e: any) {
+      setLoadError(e?.message || 'Request failed.');
     } finally {
       setIsLoading(false);
     }
@@ -86,12 +90,13 @@ export const AdminDashboard: React.FC = () => {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+      <LoadErrorBanner message={loadError} onRetry={() => fetchAdminData()} />
       {/* Header Banner */}
       <div className="p-6 sm:p-8 rounded-3xl bg-gradient-to-r from-slate-900 via-rose-950/30 to-slate-900 border border-rose-500/30 shadow-2xl flex flex-wrap items-center justify-between gap-6">
         <div>
           <div className="flex items-center gap-2 text-xs font-bold text-rose-400 uppercase tracking-wider mb-1">
             <span className="w-2 h-2 rounded-full bg-rose-400 animate-pulse" />
-            Executive Municipal Control Center • Chief Administrator
+            Executive Municipal Control Center • Administrator
           </div>
           <h1 className="text-2xl sm:text-3xl font-black text-white">
             Administrator: {user?.full_name}
@@ -116,7 +121,7 @@ export const AdminDashboard: React.FC = () => {
           { id: 'USERS', label: `Users & Roles (${usersList.length})`, icon: Users },
           { id: 'ROLES', label: 'RBAC Permission Matrix', icon: KeyRound },
           { id: 'AUDIT', label: 'Forensic Audit Logs', icon: ShieldAlert },
-          { id: 'MAP', label: 'City GIS Telemetry', icon: Layers },
+          { id: 'MAP', label: 'City Ward Map', icon: Layers },
           { id: 'SETTINGS', label: 'System Adapters', icon: Settings },
         ].map((tab) => {
           const Icon = tab.icon;
@@ -191,9 +196,15 @@ export const AdminDashboard: React.FC = () => {
                         {u.department_name || u.organization_name || u.designation || '—'}
                       </td>
                       <td className="p-4">
-                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-300">
-                          Active
-                        </span>
+                        {u.is_active ? (
+                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-300">
+                            Active
+                          </span>
+                        ) : (
+                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-700 text-slate-300">
+                            Inactive
+                          </span>
+                        )}
                       </td>
                       <td className="p-4 text-right">
                         <button
@@ -225,7 +236,7 @@ export const AdminDashboard: React.FC = () => {
       {/* View: Map */}
       {activeTab === 'MAP' && (
         <div className="space-y-4">
-          <h3 className="text-lg font-bold text-white">Citywide GIS Telemetry</h3>
+          <h3 className="text-lg font-bold text-white">Citywide Ward Map</h3>
           <LiveCivicMap />
         </div>
       )}
@@ -235,58 +246,13 @@ export const AdminDashboard: React.FC = () => {
         <div className="p-6 rounded-3xl bg-slate-900/90 border border-slate-800 space-y-6">
           <h3 className="text-lg font-bold text-white flex items-center gap-2">
             <Settings className="w-5 h-5 text-cyan-400" />
-            External Service Adapter Configurations
+            External Integrations
           </h3>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-            <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="font-bold text-slate-200">Storage Provider</span>
-                <span className="px-2 py-0.5 rounded bg-cyan-950 text-cyan-400 border border-cyan-800 font-mono">
-                  LOCAL / S3 READY
-                </span>
-              </div>
-              <p className="text-slate-400">
-                Plug S3, Supabase Storage, or AWS bucket via `STORAGE_ACCESS_KEY` environment variables.
-              </p>
-            </div>
-
-            <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="font-bold text-slate-200">Maps & Geolocation</span>
-                <span className="px-2 py-0.5 rounded bg-emerald-950 text-emerald-400 border border-emerald-800 font-mono">
-                  OPENSTREETMAP (OSM)
-                </span>
-              </div>
-              <p className="text-slate-400">
-                Configurable via `MAPS_PROVIDER` (OSM / Mapbox / Google Maps).
-              </p>
-            </div>
-
-            <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="font-bold text-slate-200">AI Evidence Verification</span>
-                <span className="px-2 py-0.5 rounded bg-purple-950 text-purple-400 border border-purple-800 font-mono">
-                  HEURISTIC + CHECKSUM
-                </span>
-              </div>
-              <p className="text-slate-400">
-                Inspects EXIF, timestamp correlation, and duplicate SHA256 hashes. Ready for external AI vision APIs.
-              </p>
-            </div>
-
-            <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="font-bold text-slate-200">Email & SMS Dispatches</span>
-                <span className="px-2 py-0.5 rounded bg-amber-950 text-amber-400 border border-amber-800 font-mono">
-                  CONSOLE / TWILIO READY
-                </span>
-              </div>
-              <p className="text-slate-400">
-                Connect Twilio or SendGrid via environment variables for live SMS/Email triggers.
-              </p>
-            </div>
-          </div>
+          <p className="text-xs text-slate-400">
+            Live status from the backend configuration (secrets are never shown).
+          </p>
+          <IntegrationStatusPanel />
         </div>
       )}
 

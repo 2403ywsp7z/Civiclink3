@@ -62,7 +62,7 @@ export const ComplaintCard: React.FC<ComplaintCardProps> = ({
           <span>•</span>
           <span className="flex items-center gap-1 text-cyan-400">
             <MapPin className="w-3 h-3" />
-            Ward #{complaint.ward_number || 12}
+            {complaint.ward_number ? `Ward #${complaint.ward_number}` : 'Ward not assigned'}
           </span>
         </div>
 

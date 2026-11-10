@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Project, Ward } from '../types';
 import { api } from '../services/api';
+import { LoadErrorBanner } from '../components/common/LoadErrorBanner';
 import { StatusBadge } from '../components/common/StatusBadge';
 import {
   Building2, MapPin, DollarSign, Clock, CheckCircle,
@@ -13,9 +14,11 @@ export const PublicProjectsPage: React.FC = () => {
   const [selectedWardId, setSelectedWardId] = useState<string>('');
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const fetchProjects = async () => {
     setIsLoading(true);
+    setLoadError(null);
     try {
       const [pList, wList] = await Promise.all([
         api.getPublicProjects(),
@@ -23,8 +26,8 @@ export const PublicProjectsPage: React.FC = () => {
       ]);
       setProjects(pList);
       setWards(wList);
-    } catch (e) {
-      // ignore
+    } catch (e: any) {
+      setLoadError(e?.message || 'Request failed.');
     } finally {
       setIsLoading(false);
     }
@@ -40,6 +43,7 @@ export const PublicProjectsPage: React.FC = () => {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+      <LoadErrorBanner message={loadError} onRetry={() => fetchProjects()} />
       {/* Header Banner */}
       <div className="p-8 rounded-3xl bg-gradient-to-r from-slate-900 via-cyan-950/30 to-slate-900 border border-cyan-500/30 shadow-2xl flex flex-wrap items-center justify-between gap-6">
         <div>
@@ -74,6 +78,11 @@ export const PublicProjectsPage: React.FC = () => {
 
       {/* Projects Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {!isLoading && !loadError && filtered.length === 0 && (
+          <div className="col-span-full p-10 rounded-2xl bg-slate-900/60 border border-slate-800 text-center text-xs text-slate-400">
+            No public projects have been published yet.
+          </div>
+        )}
         {filtered.map((p) => (
           <div
             key={p.id}
@@ -99,7 +108,7 @@ export const PublicProjectsPage: React.FC = () => {
               <div>
                 <div className="flex items-center gap-2 text-[11px] text-cyan-400 font-bold mb-1">
                   <MapPin className="w-3.5 h-3.5" />
-                  Ward #{p.ward_number || 12} • {p.location_name}
+                  {p.ward_number ? `Ward #${p.ward_number}` : 'Ward not assigned'} • {p.location_name || 'Location not specified'}
                 </div>
                 <h3 className="text-base font-bold text-white group-hover:text-cyan-300 transition-colors">
                   {p.title}

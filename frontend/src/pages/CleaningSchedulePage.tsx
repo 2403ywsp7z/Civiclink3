@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { CleaningSchedule, Ward } from '../types';
 import { api } from '../services/api';
+import { LoadErrorBanner } from '../components/common/LoadErrorBanner';
 import { Calendar, Trash2, Clock, Phone, MapPin, CheckCircle, RefreshCw } from 'lucide-react';
 
 export const CleaningSchedulePage: React.FC = () => {
@@ -8,9 +9,11 @@ export const CleaningSchedulePage: React.FC = () => {
   const [wards, setWards] = useState<Ward[]>([]);
   const [selectedWardId, setSelectedWardId] = useState<string>('');
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const fetchCleaning = async () => {
     setIsLoading(true);
+    setLoadError(null);
     try {
       const [s, w] = await Promise.all([
         api.getCleaningSchedules(selectedWardId || undefined),
@@ -18,8 +21,8 @@ export const CleaningSchedulePage: React.FC = () => {
       ]);
       setSchedules(s);
       setWards(w);
-    } catch (e) {
-      // ignore
+    } catch (e: any) {
+      setLoadError(e?.message || 'Request failed.');
     } finally {
       setIsLoading(false);
     }
@@ -31,6 +34,7 @@ export const CleaningSchedulePage: React.FC = () => {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+      <LoadErrorBanner message={loadError} onRetry={() => fetchCleaning()} />
       {/* Header Banner */}
       <div className="p-8 rounded-3xl bg-gradient-to-r from-slate-900 via-emerald-950/30 to-slate-900 border border-emerald-500/30 shadow-2xl flex flex-wrap items-center justify-between gap-6">
         <div>
@@ -65,6 +69,11 @@ export const CleaningSchedulePage: React.FC = () => {
 
       {/* Schedules Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {!isLoading && !loadError && schedules.length === 0 && (
+          <div className="col-span-full p-10 rounded-2xl bg-slate-900/60 border border-slate-800 text-center text-xs text-slate-400">
+            No cleaning schedules have been published yet.
+          </div>
+        )}
         {schedules.map((s) => (
           <div
             key={s.id}

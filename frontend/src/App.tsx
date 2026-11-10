@@ -35,6 +35,8 @@ const AppContent: React.FC = () => {
       // Role Dashboards
       case 'citizen-dashboard':
         return <CitizenDashboard />;
+      case 'citizen-submit':
+        return <CitizenDashboard initialView="SUBMIT" />;
       case 'nagarsevak-dashboard':
         return <NagarSevakDashboard />;
       case 'officer-dashboard':
@@ -112,7 +114,7 @@ const AppContent: React.FC = () => {
             </h4>
             <ul className="space-y-2 text-slate-400 text-[11px]">
               <li><button onClick={() => setCurrentTab('directory')} className="hover:text-cyan-400">Nagar Sevak Directory</button></li>
-              <li><button onClick={() => setCurrentTab('emergency')} className="hover:text-cyan-400">24x7 Emergency Helplines</button></li>
+              <li><button onClick={() => setCurrentTab('emergency')} className="hover:text-cyan-400">Emergency Contacts</button></li>
               <li><button onClick={() => setCurrentTab('announcements')} className="hover:text-cyan-400">Public Gazette & Alerts</button></li>
             </ul>
           </div>
@@ -136,7 +138,7 @@ const AppContent: React.FC = () => {
           </div>
           <div className="flex items-center gap-2">
             <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-            <span>End-to-End Cryptographic Evidence Verification</span>
+            <span>Evidence files are stored with SHA-256 checksums</span>
           </div>
         </div>
       </footer>

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { AuditLogItem } from '../../types';
 import { api } from '../../services/api';
+import { LoadErrorBanner } from '../common/LoadErrorBanner';
 import { StatusBadge } from '../common/StatusBadge';
 import {
   ShieldAlert, Clock, User, FileText, Search, RefreshCw, ChevronDown, ChevronUp
@@ -12,17 +13,19 @@ export const AuditLogViewer: React.FC = () => {
   const [search, setSearch] = useState<string>('');
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const fetchLogs = async () => {
     setIsLoading(true);
+    setLoadError(null);
     try {
       const data = await api.getAuditLogs({
         module: moduleFilter || undefined,
         action: search || undefined,
       });
       setLogs(data);
-    } catch (e) {
-      // ignore
+    } catch (e: any) {
+      setLoadError(e?.message || 'Request failed.');
     } finally {
       setIsLoading(false);
     }
@@ -34,6 +37,7 @@ export const AuditLogViewer: React.FC = () => {
 
   return (
     <div className="p-6 rounded-3xl bg-slate-900/90 border border-cyan-500/30 shadow-2xl space-y-6">
+      <LoadErrorBanner message={loadError} onRetry={() => fetchLogs()} />
       <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-800">
         <div>
           <div className="flex items-center gap-2">
@@ -88,11 +92,11 @@ export const AuditLogViewer: React.FC = () => {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-3">
                     <div className="w-8 h-8 rounded-full bg-cyan-950 border border-cyan-800 flex items-center justify-center text-cyan-400 font-bold text-xs">
-                      {log.actor_name.charAt(0)}
+                      {(log.actor_name || '?').charAt(0)}
                     </div>
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="font-bold text-xs text-white">{log.actor_name}</span>
+                        <span className="font-bold text-xs text-white">{log.actor_name || 'Unknown actor'}</span>
                         <StatusBadge status={log.actor_role} type="role" size="sm" />
                       </div>
                       <span className="text-[11px] text-cyan-400 font-mono font-bold">

@@ -2,33 +2,41 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useNotifications } from '../../context/NotificationContext';
 import { api } from '../../services/api';
+import { LoadErrorBanner } from '../../components/common/LoadErrorBanner';
 import { Complaint, Announcement } from '../../types';
 import { ComplaintCard } from '../../components/complaints/ComplaintCard';
 import { ComplaintForm } from '../../components/complaints/ComplaintForm';
 import { ComplaintTimeline } from '../../components/complaints/ComplaintTimeline';
 import { LiveCivicMap } from '../../components/maps/LiveCivicMap';
 import { StatusBadge } from '../../components/common/StatusBadge';
+import { wardLabel } from '../../utils/display';
 import {
   Camera, PlusCircle, Clock, CheckCircle, MapPin,
   Star, MessageSquare, Megaphone, Video, ArrowRight,
   ShieldCheck, RefreshCw, X, AlertTriangle
 } from 'lucide-react';
 
-export const CitizenDashboard: React.FC = () => {
+interface CitizenDashboardProps {
+  initialView?: 'OVERVIEW' | 'SUBMIT' | 'MAP' | 'FEEDBACK';
+}
+
+export const CitizenDashboard: React.FC<CitizenDashboardProps> = ({ initialView = 'OVERVIEW' }) => {
   const { user } = useAuth();
   const { showToast } = useNotifications();
 
   const [complaints, setComplaints] = useState<Complaint[]>([]);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
-  const [activeView, setActiveView] = useState<'OVERVIEW' | 'SUBMIT' | 'MAP' | 'FEEDBACK'>('OVERVIEW');
+  const [activeView, setActiveView] = useState<'OVERVIEW' | 'SUBMIT' | 'MAP' | 'FEEDBACK'>(initialView);
   const [selectedComplaint, setSelectedComplaint] = useState<Complaint | null>(null);
   const [ratingComplaint, setRatingComplaint] = useState<Complaint | null>(null);
   const [starRating, setStarRating] = useState<number>(5);
   const [ratingFeedback, setRatingFeedback] = useState<string>('');
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const fetchCitizenData = async () => {
     setIsLoading(true);
+    setLoadError(null);
     try {
       const [cList, aList] = await Promise.all([
         api.getComplaints({ scope: 'own' }),
@@ -36,8 +44,8 @@ export const CitizenDashboard: React.FC = () => {
       ]);
       setComplaints(cList);
       setAnnouncements(aList);
-    } catch (e) {
-      // ignore
+    } catch (e: any) {
+      setLoadError(e?.message || 'Request failed.');
     } finally {
       setIsLoading(false);
     }
@@ -71,13 +79,14 @@ export const CitizenDashboard: React.FC = () => {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+      <LoadErrorBanner message={loadError} onRetry={() => fetchCitizenData()} />
       
       {/* Top Banner & Quick Actions */}
       <div className="p-6 sm:p-8 rounded-3xl bg-gradient-to-r from-slate-900 via-cyan-950/40 to-slate-900 border border-cyan-500/20 shadow-2xl flex flex-wrap items-center justify-between gap-6">
         <div>
           <div className="flex items-center gap-2 text-xs font-bold text-cyan-400 uppercase tracking-wider mb-1">
             <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse" />
-            Citizen Self-Service Portal • Ward #{user?.ward_number || 12}
+            Citizen Self-Service Portal • {wardLabel(user?.ward_number, user?.ward_name)}
           </div>
           <h1 className="text-2xl sm:text-3xl font-black text-white">
             Welcome, {user?.full_name}
@@ -191,11 +200,9 @@ export const CitizenDashboard: React.FC = () => {
           <div className="space-y-4 pt-4">
             <h3 className="text-lg font-bold text-white flex items-center gap-2">
               <MapPin className="w-5 h-5 text-cyan-400" />
-              Ward #{user?.ward_number || 12} Real-time Civic GIS Map
+              {user?.ward_number ? `Ward #${user.ward_number} Map` : 'City Ward Map (Ward not assigned)'}
             </h3>
-            <LiveCivicMap
-              onSelectComplaint={(c) => setSelectedComplaint(c)}
-            />
+            <LiveCivicMap wardId={user?.ward_id} />
           </div>
         </>
       )}
@@ -226,7 +233,7 @@ export const CitizenDashboard: React.FC = () => {
             {/* Evidence details */}
             {selectedComplaint.evidence && selectedComplaint.evidence.length > 0 && (
               <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-3">
-                <h4 className="text-xs font-bold uppercase text-slate-400">Attached Evidence & Telemetry</h4>
+                <h4 className="text-xs font-bold uppercase text-slate-400">Attached Evidence & Location</h4>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   {selectedComplaint.evidence.map((ev) => (
                     <div key={ev.id} className="rounded-xl overflow-hidden bg-slate-900 border border-slate-800">

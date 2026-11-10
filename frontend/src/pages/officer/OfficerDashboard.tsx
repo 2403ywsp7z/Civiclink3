@@ -2,8 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useNotifications } from '../../context/NotificationContext';
 import { api } from '../../services/api';
+import { LoadErrorBanner } from '../../components/common/LoadErrorBanner';
 import { Complaint, ComplaintStatus } from '../../types';
 import { StatusBadge } from '../../components/common/StatusBadge';
+import { wardShort } from '../../utils/display';
 import { ComplaintTimeline } from '../../components/complaints/ComplaintTimeline';
 import {
   ShieldAlert, Clock, CheckCircle, AlertTriangle, User,
@@ -20,18 +22,20 @@ export const OfficerDashboard: React.FC = () => {
   const [transitionStatus, setTransitionStatus] = useState<ComplaintStatus>('IN_PROGRESS');
   const [remarks, setRemarks] = useState<string>('');
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [isUpdating, setIsUpdating] = useState<boolean>(false);
 
   const fetchComplaints = async () => {
     setIsLoading(true);
+    setLoadError(null);
     try {
       const data = await api.getComplaints({
         department_id: user?.department_id || undefined,
         status: statusFilter || undefined,
       });
       setComplaints(data);
-    } catch (e) {
-      // ignore
+    } catch (e: any) {
+      setLoadError(e?.message || 'Request failed.');
     } finally {
       setIsLoading(false);
     }
@@ -64,12 +68,13 @@ export const OfficerDashboard: React.FC = () => {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+      <LoadErrorBanner message={loadError} onRetry={() => fetchComplaints()} />
       {/* Header Banner */}
       <div className="p-6 sm:p-8 rounded-3xl bg-gradient-to-r from-slate-900 via-blue-950/30 to-slate-900 border border-blue-500/30 shadow-2xl flex flex-wrap items-center justify-between gap-6">
         <div>
           <div className="flex items-center gap-2 text-xs font-bold text-blue-400 uppercase tracking-wider mb-1">
             <span className="w-2 h-2 rounded-full bg-blue-400 animate-pulse" />
-            Zonal Department Work Queue • {user?.department_name || 'Sanitation Department'}
+            Zonal Department Work Queue • {user?.department_name || 'Department not assigned'}
           </div>
           <h1 className="text-2xl sm:text-3xl font-black text-white">
             Officer: {user?.full_name}
@@ -148,7 +153,7 @@ export const OfficerDashboard: React.FC = () => {
                         {c.category.replace('_', ' ')}
                       </td>
                       <td className="p-4">
-                        <span className="font-bold text-cyan-400">Ward #{c.ward_number || 12}</span>
+                        <span className="font-bold text-cyan-400">{wardShort(c.ward_number)}</span>
                       </td>
                       <td className="p-4">
                         <StatusBadge status={evStatus} type="verification" size="sm" />
@@ -210,12 +215,12 @@ export const OfficerDashboard: React.FC = () => {
                         <div className="flex items-center justify-between">
                           <StatusBadge status={ev.verification_status} type="verification" size="sm" />
                           <span className="text-[10px] text-slate-400 font-mono">
-                            Confidence: {Math.round(ev.verification_score * 100)}%
+                            Heuristic score: {typeof ev.verification_score === 'number' ? `${Math.round(ev.verification_score * 100)}%` : 'n/a'}
                           </span>
                         </div>
                         <p className="text-[11px] text-slate-300">{ev.verification_notes}</p>
                         <div className="text-[10px] text-slate-500 font-mono truncate">
-                          SHA256: {ev.sha256_hash || 'Verified'}
+                          {ev.sha256_hash ? `SHA-256 (matched stored file): ${ev.sha256_hash}` : 'No checksum recorded'}
                         </div>
                       </div>
                     </div>

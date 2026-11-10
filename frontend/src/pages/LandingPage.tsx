@@ -18,7 +18,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ setCurrentTab }) => {
     if (!isAuthenticated) {
       setCurrentTab('auth-login');
     } else {
-      setCurrentTab('citizen-submit');
+      setCurrentTab('citizen-submit'); // handled in App.tsx (CitizenDashboard, submit view)
     }
   };
 

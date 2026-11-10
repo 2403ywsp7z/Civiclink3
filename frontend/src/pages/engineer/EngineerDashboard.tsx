@@ -2,8 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useNotifications } from '../../context/NotificationContext';
 import { api } from '../../services/api';
+import { LoadErrorBanner } from '../../components/common/LoadErrorBanner';
 import { Project, Complaint, ComplaintStatus } from '../../types';
 import { StatusBadge } from '../../components/common/StatusBadge';
+import { wardShort, orUnavailable } from '../../utils/display';
 import { ComplaintTimeline } from '../../components/complaints/ComplaintTimeline';
 import {
   Building2, Wrench, CheckCircle, Clock, FileText,
@@ -30,12 +32,15 @@ export const EngineerDashboard: React.FC = () => {
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
   const [inspectionTitle, setInspectionTitle] = useState('');
   const [inspectionNotes, setInspectionNotes] = useState('');
-  const [progressReported, setProgressReported] = useState<number>(75);
+  // Starts from the project's recorded progress when the inspection modal opens.
+  const [progressReported, setProgressReported] = useState<number>(0);
   const [isSubmittingInspection, setIsSubmittingInspection] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const fetchEngineerData = async () => {
     setIsLoading(true);
+    setLoadError(null);
     try {
       const [cList, pList] = await Promise.all([
         api.getComplaints({ department_id: user?.department_id || undefined }),
@@ -43,8 +48,8 @@ export const EngineerDashboard: React.FC = () => {
       ]);
       setComplaints(cList);
       setProjects(pList);
-    } catch (e) {
-      // ignore
+    } catch (e: any) {
+      setLoadError(e?.message || 'Request failed.');
     } finally {
       setIsLoading(false);
     }
@@ -103,6 +108,7 @@ export const EngineerDashboard: React.FC = () => {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+      <LoadErrorBanner message={loadError} onRetry={() => fetchEngineerData()} />
       {/* Header Banner */}
       <div className="p-6 sm:p-8 rounded-3xl bg-gradient-to-r from-slate-900 via-indigo-950/30 to-slate-900 border border-indigo-500/30 shadow-2xl flex flex-wrap items-center justify-between gap-6">
         <div>
@@ -162,7 +168,7 @@ export const EngineerDashboard: React.FC = () => {
               Technical Complaint Resolution Queue
             </h3>
             <span className="text-xs text-slate-400">
-              Department: {user?.department_name || 'Roads & Infrastructure'}
+              Department: {user?.department_name || 'Department not assigned'}
             </span>
           </div>
 
@@ -200,7 +206,7 @@ export const EngineerDashboard: React.FC = () => {
                           {c.category.replace('_', ' ')}
                         </td>
                         <td className="p-4 font-bold text-cyan-400">
-                          Ward #{c.ward_number || 12}
+                          {wardShort(c.ward_number)}
                         </td>
                         <td className="p-4">
                           <StatusBadge status={c.status} type="complaint" size="sm" />
@@ -258,16 +264,19 @@ export const EngineerDashboard: React.FC = () => {
                 <div className="grid grid-cols-2 gap-2 text-xs pt-3 border-t border-slate-800">
                   <div className="p-2.5 rounded-xl bg-slate-950">
                     <span className="text-[10px] text-slate-500 uppercase block">Contractor:</span>
-                    <span className="font-bold text-slate-200">{p.contractor_name || 'Apex Infra'}</span>
+                    <span className="font-bold text-slate-200">{orUnavailable(p.contractor_name)}</span>
                   </div>
                   <div className="p-2.5 rounded-xl bg-slate-950">
                     <span className="text-[10px] text-slate-500 uppercase block">Ward:</span>
-                    <span className="font-bold text-slate-200">Ward #{p.ward_number || 12}</span>
+                    <span className="font-bold text-slate-200">{wardShort(p.ward_number)}</span>
                   </div>
                 </div>
 
                 <button
-                  onClick={() => setSelectedProject(p)}
+                  onClick={() => {
+                    setSelectedProject(p);
+                    setProgressReported(p.progress_pct ?? 0);
+                  }}
                   className="w-full py-2.5 rounded-xl text-xs font-bold bg-indigo-600/30 hover:bg-indigo-600 text-indigo-200 hover:text-white border border-indigo-500/40 transition-all flex items-center justify-center gap-1.5"
                 >
                   <FileText className="w-4 h-4" /> Log Site Inspection Audit
@@ -301,7 +310,7 @@ export const EngineerDashboard: React.FC = () => {
               <p className="text-xs text-slate-300 mt-2">{selectedComplaint.description}</p>
               <div className="flex items-center gap-2 text-xs text-slate-400 mt-2">
                 <MapPin className="w-3.5 h-3.5 text-cyan-400" />
-                <span>{selectedComplaint.address} (Ward #{selectedComplaint.ward_number || 12})</span>
+                <span>{selectedComplaint.address || 'Address not provided'} ({wardShort(selectedComplaint.ward_number)})</span>
               </div>
             </div>
 
