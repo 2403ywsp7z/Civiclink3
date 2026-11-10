@@ -131,10 +131,14 @@ export const DevelopmentReelViewer: React.FC<DevelopmentReelViewerProps> = ({
     }
   };
 
-  const handleShare = () => {
+  const handleShare = async () => {
     if (!currentReel) return;
-    navigator.clipboard.writeText(window.location.href);
-    showToast('success', 'Link Copied', 'Official Development Reel link copied to clipboard.');
+    try {
+      await navigator.clipboard.writeText(currentReel.video_url);
+      showToast('success', 'Link Copied', 'Reel video link copied to clipboard.');
+    } catch {
+      showToast('error', 'Copy Failed', 'Clipboard access is not available in this browser.');
+    }
   };
 
   const nextReel = () => {
@@ -159,7 +163,7 @@ export const DevelopmentReelViewer: React.FC<DevelopmentReelViewerProps> = ({
             Civic Development Reels
           </h2>
           <p className="text-xs text-slate-400">
-            Verified ground-level progress updates and infrastructure reels.
+            Ground-level progress updates submitted by ward officials and citizens.
           </p>
         </div>
 
@@ -244,11 +248,13 @@ export const DevelopmentReelViewer: React.FC<DevelopmentReelViewerProps> = ({
                 {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4 text-cyan-400" />}
               </button>
 
-              {/* Official Verification Badge */}
-              <div className="absolute top-4 right-4 bg-emerald-950/80 backdrop-blur-md border border-emerald-500/40 text-emerald-300 text-[10px] font-bold px-2.5 py-1 rounded-full flex items-center gap-1 z-20 shadow-md">
-                <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-                Verified Municipal Reel
-              </div>
+              {/* Shown only when an administrator has marked the reel as officially verified */}
+              {currentReel.is_official_verified && (
+                <div className="absolute top-4 right-4 bg-emerald-950/80 backdrop-blur-md border border-emerald-500/40 text-emerald-300 text-[10px] font-bold px-2.5 py-1 rounded-full flex items-center gap-1 z-20 shadow-md">
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+                  Marked official by admin
+                </div>
+              )}
 
               {/* Right Side Social Actions Rail */}
               <div className="absolute right-3 bottom-20 flex flex-col items-center gap-4 z-20">
@@ -298,7 +304,7 @@ export const DevelopmentReelViewer: React.FC<DevelopmentReelViewerProps> = ({
               <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950 via-slate-950/80 to-transparent p-5 pt-12 z-10">
                 <div className="flex items-center gap-2 mb-1.5">
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 flex items-center gap-1">
-                    <MapPin className="w-3 h-3" /> Ward #{currentReel.ward_number || 12}
+                    <MapPin className="w-3 h-3" /> {currentReel.ward_number ? `Ward #${currentReel.ward_number}` : 'Ward not assigned'}
                   </span>
                   {currentReel.project_title && (
                     <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-800 text-slate-300 line-clamp-1">
@@ -318,8 +324,8 @@ export const DevelopmentReelViewer: React.FC<DevelopmentReelViewerProps> = ({
                 )}
 
                 <div className="flex items-center justify-between text-[10px] text-slate-400 mt-2">
-                  <span>Author: {currentReel.author_name || 'Elected Ward Official'}</span>
-                  <span>{currentReel.views_count.toLocaleString()} Views</span>
+                  <span>Author: {currentReel.author_name || 'Data unavailable'}</span>
+                  <span>{(currentReel.views_count ?? 0).toLocaleString()} Views</span>
                 </div>
               </div>
             </div>
@@ -373,13 +379,13 @@ export const DevelopmentReelViewer: React.FC<DevelopmentReelViewerProps> = ({
                         </div>
                       )}
                       <span className="absolute bottom-1 right-1 bg-black/80 px-1 py-0.2 rounded text-[8px] font-mono text-white">
-                        {r.duration_seconds}s
+                        {r.duration_seconds !== null && r.duration_seconds !== undefined ? `${r.duration_seconds}s` : '—'}
                       </span>
                     </div>
 
                     <div className="flex-1 min-w-0">
                       <span className="text-[10px] font-bold text-cyan-400 block">
-                        Ward #{r.ward_number || 12}
+                        {r.ward_number ? `Ward #${r.ward_number}` : 'Ward not assigned'}
                       </span>
                       <h5 className={`text-xs font-bold line-clamp-2 ${isActive ? 'text-white' : 'text-slate-300'}`}>
                         {r.title}
