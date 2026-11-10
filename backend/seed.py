@@ -1,5 +1,6 @@
 import asyncio
 import uuid
+from pathlib import Path
 from datetime import datetime, date, timezone, timedelta
 from sqlalchemy import select
 from app.core.database import AsyncSessionLocal, engine, Base
@@ -23,7 +24,21 @@ from app.models.municipal import (
 )
 
 
+# Databases that must never receive fabricated demo/test fixtures.
+PROTECTED_DATABASES = {"civiclink.db", "civiclink_old.db", "civiclink_demo.db"}
+
+
+def _assert_not_protected() -> None:
+    db_file = Path(engine.url.database or "").name
+    if db_file in PROTECTED_DATABASES:
+        raise SystemExit(
+            f"Refusing to seed demo fixtures into {db_file}. seed.py is only for throwaway "
+            "test databases (see tests/conftest.py)."
+        )
+
+
 async def seed_database():
+    _assert_not_protected()
     print("[INIT] Initializing CivicLink Database Tables & Seed Data...")
 
     async with engine.begin() as conn:
