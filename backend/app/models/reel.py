@@ -1,5 +1,6 @@
 import uuid
 from datetime import datetime, timezone
+from enum import Enum
 from sqlalchemy import (
     Boolean,
     Column,
@@ -14,28 +15,34 @@ from sqlalchemy.orm import relationship
 from app.core.database import Base
 
 
+class ReelCategoryEnum(str, Enum):
+    ROAD_DEVELOPMENT = "Road Development"
+    POTHOLE_REPAIRS = "Pothole Repairs"
+    WATER_SUPPLY = "Water Supply"
+    SANITATION = "Sanitation"
+    WASTE_MANAGEMENT = "Waste Management"
+    ELECTRICITY = "Electricity and Streetlights"
+    INFRASTRUCTURE = "Infrastructure"
+    GOVERNMENT_PROJECTS = "Government Projects"
+    COMMUNITY_ACTIVITIES = "Community Activities"
+    COMPLETED_ONGOING = "Completed and Ongoing Projects"
+    # Placeholder for records whose real category has not been determined
+    # (e.g. legacy/demo reels created before the category column existed).
+    UNCATEGORIZED = "Uncategorized"
+
+
+class ReelStatusEnum(str, Enum):
+    PENDING = "pending"
+    APPROVED = "approved"
+    REJECTED = "rejected"
+
+
 class DevelopmentReel(Base):
     """Model for civic development reel (video update)."""
 
-    # Enums for category and moderation status
-    from enum import Enum
-
-    class ReelCategoryEnum(str, Enum):
-        ROAD_DEVELOPMENT = "Road Development"
-        POTHOLE_REPAIRS = "Pothole Repairs"
-        WATER_SUPPLY = "Water Supply"
-        SANITATION = "Sanitation"
-        WASTE_MANAGEMENT = "Waste Management"
-        ELECTRICITY = "Electricity and Streetlights"
-        INFRASTRUCTURE = "Infrastructure"
-        GOVERNMENT_PROJECTS = "Government Projects"
-        COMMUNITY_ACTIVITIES = "Community Activities"
-        COMPLETED_ONGOING = "Completed and Ongoing Projects"
-
-    class ReelStatusEnum(str, Enum):
-        PENDING = "pending"
-        APPROVED = "approved"
-        REJECTED = "rejected"
+    # Backwards-compatible aliases (enums were previously nested in this class)
+    ReelCategoryEnum = ReelCategoryEnum
+    ReelStatusEnum = ReelStatusEnum
 
     __tablename__ = "development_reels"
 

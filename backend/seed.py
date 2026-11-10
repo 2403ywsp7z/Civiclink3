@@ -15,7 +15,7 @@ from app.models.project import (
     Project, ProjectMilestone, ProjectUpdate,
     ProjectStatusEnum, MilestoneStatusEnum
 )
-from app.models.reel import DevelopmentReel
+from app.models.reel import DevelopmentReel, ReelCategoryEnum, ReelStatusEnum
 from app.models.municipal import (
     Announcement, CleaningSchedule, EmergencyService, MunicipalOfficial,
     CitizenFeedback, Notification, AnnouncementPriorityEnum, AnnouncementStatusEnum,
@@ -329,6 +329,8 @@ async def seed_database():
             ward_id=ward_objects[12].id,
             project_id=proj1.id,
             author_id=user_objects["nagarsevak.ward12@civiclink.gov.in"].id,
+            category=ReelCategoryEnum.UNCATEGORIZED.value,
+            status=ReelStatusEnum.APPROVED.value,  # published => approved
             is_official_verified=True,
             is_published=True,
             views_count=1240,
@@ -345,6 +347,8 @@ async def seed_database():
             ward_id=ward_objects[12].id,
             project_id=proj2.id,
             author_id=user_objects["nagarsevak.ward12@civiclink.gov.in"].id,
+            category=ReelCategoryEnum.UNCATEGORIZED.value,
+            status=ReelStatusEnum.APPROVED.value,  # published => approved
             is_official_verified=True,
             is_published=True,
             views_count=2150,
