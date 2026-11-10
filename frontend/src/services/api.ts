@@ -2,7 +2,7 @@ import {
   User, Ward, Department, Complaint, ComplaintEvidence, DevelopmentReel,
   ReelComment, Announcement, CleaningSchedule, EmergencyService,
   MunicipalOfficial, CitizenFeedback, NotificationItem, AuditLogItem,
-  AnalyticsSummary
+  AnalyticsSummary, WardBoundaryCollection, IntegrationStatus
 } from '../types';
 
 const API_BASE_URL = '/api/v1';
@@ -145,6 +145,14 @@ class ApiClient {
     return this.request<Ward[]>('/wards');
   }
 
+  async getWardBoundaries(): Promise<WardBoundaryCollection> {
+    return this.request<WardBoundaryCollection>('/wards/geojson');
+  }
+
+  async getIntegrations(): Promise<IntegrationStatus> {
+    return this.request<IntegrationStatus>('/system/integrations');
+  }
+
   async getDepartments(): Promise<Department[]> {
     return this.request<Department[]>('/departments');
   }
@@ -155,11 +163,13 @@ class ApiClient {
     source: 'CAMERA_CAPTURE' | 'UPLOADED_FILE',
     lat?: number,
     lon?: number,
-    capturedAt?: string
+    capturedAt?: string,
+    subfolder: 'evidence' | 'reels' | 'thumbnails' = 'evidence'
   ): Promise<ComplaintEvidence> {
     const formData = new FormData();
     formData.append('file', file);
     formData.append('source', source);
+    formData.append('subfolder', subfolder);
     if (lat !== undefined) formData.append('latitude', lat.toString());
     if (lon !== undefined) formData.append('longitude', lon.toString());
     if (capturedAt) formData.append('captured_at', capturedAt);
@@ -205,8 +215,10 @@ class ApiClient {
     category: string;
     ward_id: string;
     department_id?: string;
-    latitude: number;
-    longitude: number;
+    /** omit both for a manually entered address */
+    latitude?: number;
+    longitude?: number;
+    location_source?: 'GPS' | 'MANUAL';
     address?: string;
     landmark?: string;
     priority?: string;
@@ -298,7 +310,7 @@ class ApiClient {
     return this.request<DevelopmentReel[]>(`/reels${query}`);
   }
 
-  async createReel(data: { title: string; description?: string; video_url: string; thumbnail_url?: string; duration_seconds?: number; ward_id: string; project_id?: string }): Promise<DevelopmentReel> {
+  async createReel(data: { title: string; description?: string; video_url: string; thumbnail_url?: string; duration_seconds?: number | null; ward_id: string; project_id?: string; category: string }): Promise<DevelopmentReel> {
     return this.request<DevelopmentReel>('/reels', {
       method: 'POST',
       body: JSON.stringify(data),

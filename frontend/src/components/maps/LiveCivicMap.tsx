@@ -1,228 +1,268 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Complaint, Project, EmergencyService, CleaningSchedule } from '../../types';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
+import { Complaint, Project, EmergencyService, WardBoundaryCollection } from '../../types';
 import { api } from '../../services/api';
-import { StatusBadge } from '../common/StatusBadge';
-import {
-  MapPin, Layers, ShieldAlert, Building2, Trash2,
-  PhoneCall, Eye, RefreshCw, Compass
-} from 'lucide-react';
+import { escapeHtml, wardShort } from '../../utils/display';
+import { AlertTriangle, RefreshCw, Compass } from 'lucide-react';
 
 interface LiveCivicMapProps {
-  centerLat?: number;
-  centerLon?: number;
-  zoom?: number;
-  onSelectComplaint?: (complaint: Complaint) => void;
-  onSelectProject?: (project: Project) => void;
+  /** When set, the map focuses on this ward and only shows its complaints. */
+  wardId?: string | null;
+  title?: string;
 }
 
-export const LiveCivicMap: React.FC<LiveCivicMapProps> = ({
-  centerLat = 19.0760,
-  centerLon = 72.8777,
-  zoom = 13,
-  onSelectComplaint,
-  onSelectProject,
-}) => {
-  const mapContainerRef = useRef<HTMLDivElement | null>(null);
-  const mapInstanceRef = useRef<any>(null);
+type LayerKey = 'wards' | 'complaints' | 'projects' | 'emergency';
 
+const LAYER_LABELS: Record<LayerKey, string> = {
+  wards: 'ward boundaries',
+  complaints: 'complaints',
+  projects: 'projects',
+  emergency: 'emergency services',
+};
+
+const markerIcon = (color: string, label: string) =>
+  L.divIcon({
+    className: 'custom-div-icon',
+    html: `<div style="background-color:${color};width:26px;height:26px;border-radius:50%;border:2px solid white;box-shadow:0 0 10px ${color};display:flex;align-items:center;justify-content:center;color:white;font-size:11px;font-weight:bold;">${label}</div>`,
+    iconSize: [26, 26],
+    iconAnchor: [13, 13],
+  });
+
+const popup = (lines: Array<[string, string]>) =>
+  `<div style="color:#0f172a;font-family:system-ui;max-width:240px;">${lines
+    .map(([style, text]) => `<div style="${style}">${escapeHtml(text)}</div>`)
+    .join('')}</div>`;
+
+export const LiveCivicMap: React.FC<LiveCivicMapProps> = ({ wardId, title }) => {
+  const mapContainerRef = useRef<HTMLDivElement | null>(null);
+  const mapRef = useRef<L.Map | null>(null);
+  const overlayRef = useRef<L.LayerGroup | null>(null);
+  const fittedRef = useRef<string | null>(null);
+
+  const [boundaries, setBoundaries] = useState<WardBoundaryCollection | null>(null);
   const [complaints, setComplaints] = useState<Complaint[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
   const [emergencies, setEmergencies] = useState<EmergencyService[]>([]);
+  const [failed, setFailed] = useState<LayerKey[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
-  // Filter Toggles
   const [showComplaints, setShowComplaints] = useState<boolean>(true);
   const [showProjects, setShowProjects] = useState<boolean>(true);
   const [showEmergency, setShowEmergency] = useState<boolean>(true);
 
-  // Load Data
   const loadMapData = async () => {
     setIsLoading(true);
-    try {
-      const [c, p, e] = await Promise.all([
-        api.getComplaints().catch(() => []),
-        api.getProjects().catch(() => []),
-        api.getEmergencyServices().catch(() => []),
-      ]);
-      setComplaints(c);
-      setProjects(p);
-      setEmergencies(e);
-    } finally {
-      setIsLoading(false);
-    }
+    const errors: LayerKey[] = [];
+    const guard = <T,>(key: LayerKey, p: Promise<T>, fallback: T) =>
+      p.catch(() => {
+        errors.push(key);
+        return fallback;
+      });
+    const [b, c, p, e] = await Promise.all([
+      guard('wards', api.getWardBoundaries(), null as WardBoundaryCollection | null),
+      guard('complaints', api.getComplaints(wardId ? { ward_id: wardId } : {}), [] as Complaint[]),
+      guard('projects', api.getProjects(wardId ? { ward_id: wardId } : {}), [] as Project[]),
+      guard('emergency', api.getEmergencyServices(), [] as EmergencyService[]),
+    ]);
+    setBoundaries(b);
+    setComplaints(c);
+    setProjects(p);
+    setEmergencies(e);
+    setFailed(errors);
+    setIsLoading(false);
   };
 
   useEffect(() => {
     loadMapData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wardId]);
+
+  // Create the map once; tiles are OpenStreetMap (no API key).
+  useEffect(() => {
+    if (!mapContainerRef.current || mapRef.current) return;
+    const map = L.map(mapContainerRef.current, { zoomControl: true });
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+      maxZoom: 19,
+    }).addTo(map);
+    overlayRef.current = L.layerGroup().addTo(map);
+    mapRef.current = map;
+    return () => {
+      map.remove();
+      mapRef.current = null;
+      overlayRef.current = null;
+      fittedRef.current = null;
+    };
   }, []);
 
-  // Initialize Leaflet Map
+  const complaintsWithCoords = complaints.filter((c) => c.latitude !== null && c.longitude !== null);
+  const complaintsWithoutCoords = complaints.length - complaintsWithCoords.length;
+  const hasBoundaries = !!boundaries && boundaries.features.length > 0;
+
+  // Draw layers.
   useEffect(() => {
-    if (!mapContainerRef.current) return;
+    const map = mapRef.current;
+    const overlay = overlayRef.current;
+    if (!map || !overlay) return;
+    overlay.clearLayers();
+    const bounds = L.latLngBounds([]);
 
-    // Check if Leaflet (window.L) is available
-    const L = (window as any).L;
-    if (!L) return;
-
-    if (!mapInstanceRef.current) {
-      const map = L.map(mapContainerRef.current, {
-        center: [centerLat, centerLon],
-        zoom: zoom,
-        zoomControl: true,
-      });
-
-      // Standard OpenStreetMap tiles (free, no API key needed)
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-        maxZoom: 19,
-      }).addTo(map);
-
-      mapInstanceRef.current = map;
-    }
-
-    const map = mapInstanceRef.current;
-
-    // Clear existing markers
-    map.eachLayer((layer: any) => {
-      if (layer instanceof L.Marker || layer instanceof L.CircleMarker) {
-        map.removeLayer(layer);
+    if (boundaries) {
+      for (const f of boundaries.features) {
+        const pending = f.properties.verification_status === 'NEEDS_OFFICIAL_VERIFICATION';
+        const focused = !wardId || f.properties.ward_id === wardId;
+        const layer = L.geoJSON(f as any, {
+          style: {
+            color: pending ? '#f59e0b' : '#22d3ee',
+            weight: focused ? 2 : 1,
+            dashArray: pending ? '6 4' : undefined,
+            fillOpacity: focused ? 0.08 : 0.02,
+            opacity: focused ? 0.9 : 0.35,
+          },
+        });
+        layer.bindTooltip(
+          escapeHtml(`Ward ${f.properties.ward_number}${pending ? ' (pending official verification)' : ''}`),
+          { sticky: true }
+        );
+        layer.bindPopup(
+          popup([
+            ['font-size:10px;font-weight:bold;color:#0284c7;', `WARD #${f.properties.ward_number}`],
+            ['font-size:12px;font-weight:bold;margin-top:2px;', f.properties.name],
+            [
+              'font-size:11px;color:#475569;margin-top:4px;',
+              f.properties.population !== null
+                ? `Population (Census 2011): ${f.properties.population.toLocaleString()}`
+                : 'Population: Data unavailable',
+            ],
+            ...(pending ? ([['font-size:10px;font-weight:bold;color:#b45309;margin-top:4px;', 'Pending official verification']] as Array<[string, string]>) : []),
+          ])
+        );
+        layer.addTo(overlay);
+        if (focused) bounds.extend(layer.getBounds());
       }
-    });
+    }
 
-    // Custom Icon Factory
-    const createCustomIcon = (color: string, label: string) => {
-      return L.divIcon({
-        className: 'custom-div-icon',
-        html: `
-          <div style="background-color: ${color}; width: 28px; height: 28px; border-radius: 50%; border: 2px solid white; box-shadow: 0 0 12px ${color}; display: flex; align-items: center; justify-content: center; color: white; font-size: 11px; font-weight: bold;">
-            ${label}
-          </div>
-        `,
-        iconSize: [28, 28],
-        iconAnchor: [14, 14],
-      });
-    };
-
-    // Render Complaints Markers
     if (showComplaints) {
-      complaints.forEach((c) => {
-        if (c.latitude && c.longitude) {
-          const color = c.status === 'RESOLVED' ? '#10b981' : '#ef4444';
-          const icon = createCustomIcon(color, '⚠️');
-          const marker = L.marker([c.latitude, c.longitude], { icon }).addTo(map);
-
-          marker.bindPopup(`
-            <div style="color: #0f172a; font-family: system-ui; max-width: 220px;">
-              <div style="font-size: 10px; font-weight: bold; color: #0284c7;">${c.tracking_number} • WARD #${c.ward_number || 12}</div>
-              <div style="font-size: 12px; font-weight: bold; margin-top: 2px;">${c.title}</div>
-              <div style="font-size: 11px; color: #475569; margin: 4px 0;">${c.address || ''}</div>
-              <div style="font-size: 10px; font-weight: bold; color: ${color};">Status: ${c.status}</div>
-            </div>
-          `);
-        }
-      });
+      for (const c of complaintsWithCoords) {
+        const color = c.status === 'RESOLVED' || c.status === 'CLOSED' ? '#10b981' : '#ef4444';
+        L.marker([c.latitude!, c.longitude!], { icon: markerIcon(color, '!') })
+          .bindPopup(
+            popup([
+              ['font-size:10px;font-weight:bold;color:#0284c7;', `${c.tracking_number} • ${wardShort(c.ward_number)}`],
+              ['font-size:12px;font-weight:bold;margin-top:2px;', c.title],
+              ['font-size:11px;color:#475569;margin:4px 0;', c.address || ''],
+              [`font-size:10px;font-weight:bold;color:${color};`, `Status: ${c.status}`],
+            ])
+          )
+          .addTo(overlay);
+        if (!hasBoundaries) bounds.extend([c.latitude!, c.longitude!]);
+      }
     }
 
-    // Render Project Markers
     if (showProjects) {
-      projects.forEach((p) => {
-        if (p.latitude && p.longitude) {
-          const icon = createCustomIcon('#06b6d4', '🏗️');
-          const marker = L.marker([p.latitude, p.longitude], { icon }).addTo(map);
-
-          marker.bindPopup(`
-            <div style="color: #0f172a; font-family: system-ui; max-width: 220px;">
-              <div style="font-size: 10px; font-weight: bold; color: #06b6d4;">${p.code} • ${p.status}</div>
-              <div style="font-size: 12px; font-weight: bold; margin-top: 2px;">${p.title}</div>
-              <div style="font-size: 11px; color: #475569; margin: 4px 0;">Progress: <b>${p.progress_pct}%</b></div>
-            </div>
-          `);
-        }
-      });
+      for (const p of projects) {
+        if (p.latitude == null || p.longitude == null) continue;
+        L.marker([p.latitude, p.longitude], { icon: markerIcon('#06b6d4', 'P') })
+          .bindPopup(
+            popup([
+              ['font-size:10px;font-weight:bold;color:#06b6d4;', `${p.code} • ${p.status}`],
+              ['font-size:12px;font-weight:bold;margin-top:2px;', p.title],
+              ['font-size:11px;color:#475569;margin:4px 0;', `Progress: ${p.progress_pct}%`],
+            ])
+          )
+          .addTo(overlay);
+        if (!hasBoundaries) bounds.extend([p.latitude, p.longitude]);
+      }
     }
 
-    // Render Emergency Centers
     if (showEmergency) {
-      emergencies.forEach((e) => {
-        if (e.latitude && e.longitude) {
-          const icon = createCustomIcon('#e11d48', '🚑');
-          const marker = L.marker([e.latitude, e.longitude], { icon }).addTo(map);
-
-          marker.bindPopup(`
-            <div style="color: #0f172a; font-family: system-ui; max-width: 220px;">
-              <div style="font-size: 10px; font-weight: bold; color: #e11d48;">${e.category.toUpperCase()}</div>
-              <div style="font-size: 12px; font-weight: bold; margin-top: 2px;">${e.name}</div>
-              <div style="font-size: 12px; font-weight: bold; color: #0f172a; margin-top: 4px;">📞 ${e.helpline_number}</div>
-            </div>
-          `);
-        }
-      });
+      for (const e of emergencies) {
+        if (e.latitude == null || e.longitude == null) continue;
+        L.marker([e.latitude, e.longitude], { icon: markerIcon('#e11d48', '+') })
+          .bindPopup(
+            popup([
+              ['font-size:10px;font-weight:bold;color:#e11d48;', e.category.toUpperCase()],
+              ['font-size:12px;font-weight:bold;margin-top:2px;', e.name],
+              ['font-size:12px;font-weight:bold;margin-top:4px;', `Phone: ${e.helpline_number}`],
+            ])
+          )
+          .addTo(overlay);
+      }
     }
-  }, [complaints, projects, emergencies, showComplaints, showProjects, showEmergency, centerLat, centerLon]);
+
+    // Fit to the real ward bounds (or the data) once per ward selection.
+    const fitKey = `${wardId || 'all'}:${hasBoundaries}`;
+    if (bounds.isValid() && fittedRef.current !== fitKey) {
+      map.fitBounds(bounds, { padding: [16, 16] });
+      fittedRef.current = fitKey;
+    }
+  }, [boundaries, complaints, projects, emergencies, showComplaints, showProjects, showEmergency, wardId]);
+
+  const nothingToShow = !isLoading && !hasBoundaries && complaintsWithCoords.length === 0;
 
   return (
     <div className="relative rounded-3xl overflow-hidden border border-cyan-500/30 shadow-2xl bg-slate-900 flex flex-col h-[520px]">
-      {/* Top Map Control Bar */}
       <div className="p-4 bg-slate-950/80 backdrop-blur-md border-b border-slate-800 flex flex-wrap items-center justify-between gap-3 z-10">
         <div className="flex items-center gap-2">
           <span className="p-1.5 rounded-lg bg-cyan-500/20 text-cyan-400 border border-cyan-500/30">
             <Compass className="w-4 h-4" />
           </span>
           <div>
-            <h4 className="text-xs font-bold text-white uppercase tracking-wider">
-              Smart City GIS Telemetry Map
-            </h4>
-            <span className="text-[10px] text-slate-400">OpenStreetMap Real-time Layers</span>
+            <h4 className="text-xs font-bold text-white uppercase tracking-wider">{title || 'Ward & Civic Issues Map'}</h4>
+            <span className="text-[10px] text-slate-400">
+              OpenStreetMap • ward boundaries: VVCMC Ward Formation 2022
+              {complaintsWithoutCoords > 0 && ` • ${complaintsWithoutCoords} complaint(s) without GPS not shown`}
+            </span>
           </div>
         </div>
 
-        {/* Filter Toggles */}
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={() => setShowComplaints(!showComplaints)}
-            className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${showComplaints
-              ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
-              : 'bg-slate-800 text-slate-500'
-              }`}
+            className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${showComplaints ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40' : 'bg-slate-800 text-slate-500'}`}
           >
             <span className="w-2 h-2 rounded-full bg-rose-400" />
-            Civic Issues ({complaints.length})
+            Civic Issues ({complaintsWithCoords.length})
           </button>
-
           <button
             onClick={() => setShowProjects(!showProjects)}
-            className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${showProjects
-              ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40'
-              : 'bg-slate-800 text-slate-500'
-              }`}
+            className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${showProjects ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40' : 'bg-slate-800 text-slate-500'}`}
           >
             <span className="w-2 h-2 rounded-full bg-cyan-400" />
             Projects ({projects.length})
           </button>
-
           <button
             onClick={() => setShowEmergency(!showEmergency)}
-            className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${showEmergency
-              ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-              : 'bg-slate-800 text-slate-500'
-              }`}
+            className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${showEmergency ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40' : 'bg-slate-800 text-slate-500'}`}
           >
-            <span className="w-2 h-2 rounded-full bg-emerald-400" />
+            <span className="w-2 h-2 rounded-full bg-rose-600" />
             Emergency ({emergencies.length})
           </button>
-
-          <button
-            onClick={loadMapData}
-            title="Refresh map telemetry"
-            className="p-1.5 rounded-lg bg-slate-800 text-slate-300 hover:text-white"
-          >
+          <button onClick={loadMapData} title="Reload map data" className="p-1.5 rounded-lg bg-slate-800 text-slate-300 hover:text-white">
             <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
           </button>
         </div>
       </div>
 
-      {/* Map Viewport */}
-      <div ref={mapContainerRef} className="w-full flex-1 z-0" />
+      {failed.length > 0 && (
+        <div className="px-4 py-2 bg-rose-950/70 border-b border-rose-500/40 text-xs text-rose-200 flex items-center justify-between gap-2 z-10">
+          <span className="flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4" />
+            Could not load {failed.map((k) => LAYER_LABELS[k]).join(', ')}. The map may be incomplete.
+          </span>
+          <button onClick={loadMapData} className="px-2 py-0.5 rounded bg-rose-900 hover:bg-rose-800 font-bold">Retry</button>
+        </div>
+      )}
+
+      <div className="relative w-full flex-1">
+        <div ref={mapContainerRef} className="absolute inset-0 z-0" />
+        {nothingToShow && (
+          <div className="absolute inset-0 z-[500] flex items-center justify-center bg-slate-950/85 text-xs text-slate-400 text-center p-6">
+            No ward boundaries or located complaints are available yet.
+          </div>
+        )}
+      </div>
     </div>
   );
 };

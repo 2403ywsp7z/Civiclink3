@@ -55,19 +55,57 @@ export interface User {
   is_verified: boolean;
 }
 
+/** Unknown values are null (never invented); render them as "Data unavailable". */
 export interface Ward {
   id: string;
   ward_number: number;
   name: string;
-  zone: string;
-  health_score: number;
-  population: number;
-  area_sq_km: number;
-  counselor_name?: string;
-  boundary_geojson?: string;
-  center_latitude: number;
-  center_longitude: number;
+  zone: string | null;
+  health_score: number | null;
+  /** Census 2011 population, per the 2022 ward formation */
+  population: number | null;
+  population_sc?: number | null;
+  population_st?: number | null;
+  /** Computed from the imported boundary polygon */
+  area_sq_km: number | null;
+  counselor_name?: string | null;
+  has_boundary?: boolean;
+  center_latitude: number | null;
+  center_longitude: number | null;
+  lgd_ward_code?: number | null;
+  census_town_code?: string | null;
+  /** VERIFIED_NAME_PRESENT | NEEDS_OFFICIAL_VERIFICATION */
+  verification_status?: string | null;
+  data_source?: string | null;
 }
+
+export interface WardBoundaryCollection {
+  type: 'FeatureCollection';
+  features: Array<{
+    type: 'Feature';
+    id: string;
+    geometry: { type: 'Polygon' | 'MultiPolygon'; coordinates: unknown };
+    properties: {
+      ward_id: string;
+      ward_number: number;
+      name: string;
+      population: number | null;
+      lgd_ward_code: number | null;
+      verification_status: string | null;
+    };
+  }>;
+}
+
+export interface IntegrationInfo {
+  enabled: boolean;
+  missing_settings: string[];
+  provider?: string;
+  requested_provider?: string;
+  active_provider?: string;
+  note?: string | null;
+}
+
+export type IntegrationStatus = Record<'storage' | 'email' | 'sms' | 'maps' | 'evidence_verification', IntegrationInfo>;
 
 export interface Department {
   id: string;
@@ -77,7 +115,9 @@ export interface Department {
   head_officer_name?: string;
   contact_email?: string;
   contact_phone?: string;
-  sla_hours_default: number;
+  /** null = the department has not defined an SLA */
+  sla_hours_default: number | null;
+  data_source?: string | null;
 }
 
 export interface ComplaintEvidence {
@@ -136,8 +176,12 @@ export interface Complaint {
   assigned_officer_name?: string;
   assigned_engineer_id?: string;
   assigned_engineer_name?: string;
-  latitude: number;
-  longitude: number;
+  /** null when the citizen entered the address manually */
+  latitude: number | null;
+  longitude: number | null;
+  /** 'GPS' | 'MANUAL'; null for legacy records */
+  location_source?: string | null;
+  is_gps_verified?: boolean;
   address?: string;
   landmark?: string;
   sla_deadline?: string;
@@ -220,7 +264,8 @@ export interface DevelopmentReel {
   description?: string;
   video_url: string;
   thumbnail_url?: string;
-  duration_seconds: number;
+  /** read from the uploaded file; null if unknown */
+  duration_seconds: number | null;
   ward_id: string;
   ward_name?: string;
   ward_number?: number;
@@ -300,8 +345,8 @@ export interface EmergencyService {
   longitude?: number;
   availability_status: EmergencyStatus;
   is_live_connected: boolean;
-  average_response_mins: number;
-  operational_hours: string;
+  average_response_mins: number | null;
+  operational_hours: string | null;
   notes?: string;
   updated_at: string;
 }
@@ -316,7 +361,7 @@ export interface MunicipalOfficial {
   official_email?: string;
   official_phone?: string;
   office_address?: string;
-  office_hours: string;
+  office_hours: string | null;
   public_responsibilities?: string;
   photo_url?: string;
   is_elected: boolean;
@@ -394,7 +439,7 @@ export interface AnalyticsSummary {
     ward_id: string;
     ward_number: number;
     ward_name: string;
-    health_score: number;
+    health_score: number | null;
     total_complaints: number;
     resolved_complaints: number;
     /** null when the ward has no complaints */
