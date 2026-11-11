@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { ROLE_HOME } from '../components/layout/navConfig';
 import { AntigravityBackground } from '../components/3d/AntigravityBackground';
 import { useAuth } from '../context/AuthContext';
 import { useNotifications } from '../context/NotificationContext';
@@ -11,13 +13,10 @@ import {
 
 interface AuthPageProps {
   initialMode?: 'login' | 'register';
-  setCurrentTab: (tab: string) => void;
 }
 
-export const AuthPage: React.FC<AuthPageProps> = ({
-  initialMode = 'login',
-  setCurrentTab,
-}) => {
+export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = 'login' }) => {
+  const navigate = useNavigate();
   const { login, register, isAuthenticated, user } = useAuth();
   const { showToast } = useNotifications();
 
@@ -42,16 +41,9 @@ export const AuthPage: React.FC<AuthPageProps> = ({
   const [awaitingRedirect, setAwaitingRedirect] = useState(false);
   useEffect(() => {
     if (!awaitingRedirect || !user) return;
-    const tabs: Record<string, string> = {
-      ADMIN: 'admin-dashboard',
-      NAGAR_SEVAK: 'nagarsevak-dashboard',
-      OFFICER: 'officer-dashboard',
-      ENGINEER: 'engineer-dashboard',
-      CONTRACTOR: 'contractor-dashboard',
-    };
     setAwaitingRedirect(false);
-    setCurrentTab(tabs[user.role] || 'citizen-dashboard');
-  }, [awaitingRedirect, user, setCurrentTab]);
+    navigate(ROLE_HOME[user.role], { replace: true });
+  }, [awaitingRedirect, user, navigate]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -77,7 +69,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
           ward_id: selectedWardId || undefined,
         });
         showToast('success', 'Registration Complete', 'Citizen account created.');
-        setCurrentTab('citizen-dashboard');
+        navigate(ROLE_HOME.CITIZEN, { replace: true });
       }
     } catch (err: any) {
       showToast('error', 'Auth Failed', err.message || 'Authentication error.');

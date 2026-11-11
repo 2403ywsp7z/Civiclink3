@@ -7,6 +7,24 @@ import {
 
 const API_BASE_URL = '/api/v1';
 
+/**
+ * FastAPI returns `detail` as a string for HTTPException and as a list of
+ * {loc, msg} objects for validation (422) errors. Turn either into readable text.
+ */
+function formatErrorDetail(detail: unknown): string | null {
+  if (typeof detail === 'string') return detail;
+  if (Array.isArray(detail)) {
+    const parts = detail.map((d) => {
+      if (!d || typeof d !== 'object') return String(d);
+      const { loc, msg } = d as { loc?: unknown[]; msg?: string };
+      const field = Array.isArray(loc) ? loc.filter((p) => p !== 'body').join('.') : '';
+      return field ? `${field}: ${msg ?? 'invalid'}` : msg ?? 'Invalid input';
+    });
+    return parts.join('; ') || null;
+  }
+  return null;
+}
+
 class ApiClient {
   private getAccessToken(): string | null {
     return localStorage.getItem('civiclink_access_token');
@@ -67,7 +85,7 @@ class ApiClient {
       let errorMessage = 'An error occurred';
       try {
         const errorData = await response.json();
-        errorMessage = errorData.detail || errorData.message || errorMessage;
+        errorMessage = formatErrorDetail(errorData.detail) || errorData.message || errorMessage;
       } catch (e) {
         errorMessage = `HTTP error ${response.status}: ${response.statusText}`;
       }

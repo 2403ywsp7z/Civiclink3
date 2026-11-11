@@ -8,6 +8,35 @@ export default {
   theme: {
     extend: {
       colors: {
+        // Semantic design tokens (see src/index.css)
+        page: 'rgb(var(--c-page) / <alpha-value>)',
+        sidebar: 'rgb(var(--c-sidebar) / <alpha-value>)',
+        header: 'rgb(var(--c-header) / <alpha-value>)',
+        card: {
+          DEFAULT: 'rgb(var(--c-card) / <alpha-value>)',
+          muted: 'rgb(var(--c-card-muted) / <alpha-value>)',
+        },
+        field: 'rgb(var(--c-field) / <alpha-value>)',
+        line: {
+          DEFAULT: 'rgb(var(--c-line) / <alpha-value>)',
+          strong: 'rgb(var(--c-line-strong) / <alpha-value>)',
+        },
+        fg: {
+          DEFAULT: 'rgb(var(--c-fg) / <alpha-value>)',
+          secondary: 'rgb(var(--c-fg-secondary) / <alpha-value>)',
+          muted: 'rgb(var(--c-fg-muted) / <alpha-value>)',
+        },
+        primary: {
+          DEFAULT: 'rgb(var(--c-primary) / <alpha-value>)',
+          hover: 'rgb(var(--c-primary-hover) / <alpha-value>)',
+          fg: 'rgb(var(--c-primary-fg) / <alpha-value>)',
+        },
+        link: 'rgb(var(--c-link) / <alpha-value>)',
+        focus: 'rgb(var(--c-focus) / <alpha-value>)',
+        success: 'rgb(var(--c-success) / <alpha-value>)',
+        warning: 'rgb(var(--c-warning) / <alpha-value>)',
+        danger: 'rgb(var(--c-danger) / <alpha-value>)',
+        info: 'rgb(var(--c-info) / <alpha-value>)',
         civic: {
           50: '#ecfeff',
           100: '#cffafe',
@@ -42,8 +71,12 @@ export default {
       animation: {
         'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
         'float-slow': 'float 6s ease-in-out infinite',
+        'fade-in': 'fade-in 150ms ease-out',
+        'slide-in-left': 'slide-in-left 200ms ease-out',
       },
       keyframes: {
+        'fade-in': { from: { opacity: '0' }, to: { opacity: '1' } },
+        'slide-in-left': { from: { transform: 'translateX(-100%)' }, to: { transform: 'translateX(0)' } },
         float: {
           '0%, 100%': { transform: 'translateY(0px)' },
           '50%': { transform: 'translateY(-10px)' },

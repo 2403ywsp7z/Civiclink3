@@ -1,4 +1,5 @@
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import { AntigravityBackground } from '../components/3d/AntigravityBackground';
 import { useAuth } from '../context/AuthContext';
 import {
@@ -7,18 +8,16 @@ import {
   Compass, Calendar, Layers, Activity
 } from 'lucide-react';
 
-interface LandingPageProps {
-  setCurrentTab: (tab: string) => void;
-}
-
-export const LandingPage: React.FC<LandingPageProps> = ({ setCurrentTab }) => {
-  const { isAuthenticated, user } = useAuth();
+export const LandingPage: React.FC = () => {
+  const { isAuthenticated } = useAuth();
+  const navigate = useNavigate();
+  const setCurrentTab = (tab: 'reels' | 'emergency' | 'projects' | 'cleaning' | 'directory') => navigate(`/${tab}`);
 
   const handleStartReport = () => {
     if (!isAuthenticated) {
-      setCurrentTab('auth-login');
+      navigate('/login', { state: { from: '/citizen/report' } });
     } else {
-      setCurrentTab('citizen-submit'); // handled in App.tsx (CitizenDashboard, submit view)
+      navigate('/citizen/report');
     }
   };
 

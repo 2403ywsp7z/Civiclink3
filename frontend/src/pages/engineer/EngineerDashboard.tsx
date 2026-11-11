@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useRouteSection } from '../../hooks/useRouteSection';
 import { useAuth } from '../../context/AuthContext';
 import { useNotifications } from '../../context/NotificationContext';
 import { api } from '../../services/api';
@@ -13,11 +14,13 @@ import {
   ShieldCheck, MapPin, Camera, X
 } from 'lucide-react';
 
+const ENGINEER_SECTIONS: Record<string, 'COMPLAINTS' | 'PROJECTS'> = { '': 'COMPLAINTS', projects: 'PROJECTS' };
+
 export const EngineerDashboard: React.FC = () => {
   const { user } = useAuth();
   const { showToast } = useNotifications();
 
-  const [activeTab, setActiveTab] = useState<'COMPLAINTS' | 'PROJECTS'>('COMPLAINTS');
+  const [activeTab] = useRouteSection('/engineer', ENGINEER_SECTIONS);
   const [complaints, setComplaints] = useState<Complaint[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
   
@@ -129,33 +132,6 @@ export const EngineerDashboard: React.FC = () => {
           className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 flex items-center gap-2 border border-slate-700"
         >
           <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} /> Refresh Data
-        </button>
-      </div>
-
-      {/* Navigation Sub-Tabs */}
-      <div className="flex items-center gap-2 border-b border-slate-800 pb-2">
-        <button
-          onClick={() => setActiveTab('COMPLAINTS')}
-          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 ${
-            activeTab === 'COMPLAINTS'
-              ? 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/40 shadow-sm'
-              : 'bg-slate-900 hover:bg-slate-800 text-slate-400 border border-slate-800'
-          }`}
-        >
-          <Clock className="w-3.5 h-3.5" />
-          Assigned Technical Grievances ({complaints.length})
-        </button>
-
-        <button
-          onClick={() => setActiveTab('PROJECTS')}
-          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 ${
-            activeTab === 'PROJECTS'
-              ? 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/40 shadow-sm'
-              : 'bg-slate-900 hover:bg-slate-800 text-slate-400 border border-slate-800'
-          }`}
-        >
-          <Building2 className="w-3.5 h-3.5" />
-          Capital Works Projects ({projects.length})
         </button>
       </div>
 

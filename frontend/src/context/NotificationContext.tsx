@@ -14,6 +14,8 @@ interface Toast {
 interface NotificationContextType {
   notifications: NotificationItem[];
   unreadCount: number;
+  /** True when the last fetch failed; the UI then hides the unread badge. */
+  notificationsError: boolean;
   showToast: (type: 'success' | 'error' | 'warning' | 'info', title: string, message: string) => void;
   markAsRead: (id: string) => Promise<void>;
   markAllAsRead: () => Promise<void>;
@@ -26,14 +28,16 @@ export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ childr
   const { isAuthenticated } = useAuth();
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [toasts, setToasts] = useState<Toast[]>([]);
+  const [notificationsError, setNotificationsError] = useState(false);
 
   const fetchNotifications = async () => {
     if (!isAuthenticated) return;
     try {
       const items = await api.getNotifications();
       setNotifications(items);
+      setNotificationsError(false);
     } catch (e) {
-      // ignore
+      setNotificationsError(true);
     }
   };
 
@@ -43,6 +47,9 @@ export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ childr
       const interval = setInterval(fetchNotifications, 15000);
       return () => clearInterval(interval);
     }
+    // Signed out: drop the previous user's notifications.
+    setNotifications([]);
+    setNotificationsError(false);
   }, [isAuthenticated]);
 
   const showToast = (type: 'success' | 'error' | 'warning' | 'info', title: string, message: string) => {
@@ -84,6 +91,7 @@ export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ childr
       value={{
         notifications,
         unreadCount,
+        notificationsError,
         showToast,
         markAsRead,
         markAllAsRead,

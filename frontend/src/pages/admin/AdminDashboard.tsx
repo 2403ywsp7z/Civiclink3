@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useRouteSection } from '../../hooks/useRouteSection';
 import { useAuth } from '../../context/AuthContext';
 import { useNotifications } from '../../context/NotificationContext';
 import { api } from '../../services/api';
@@ -16,11 +17,16 @@ import {
   Building2, PhoneCall, Layers, ShieldCheck, X
 } from 'lucide-react';
 
+type AdminSection = 'OVERVIEW' | 'USERS' | 'ROLES' | 'AUDIT' | 'MAP' | 'SETTINGS';
+const ADMIN_SECTIONS: Record<string, AdminSection> = {
+  '': 'OVERVIEW', users: 'USERS', roles: 'ROLES', audit: 'AUDIT', map: 'MAP', integrations: 'SETTINGS',
+};
+
 export const AdminDashboard: React.FC = () => {
   const { user } = useAuth();
   const { showToast } = useNotifications();
 
-  const [activeTab, setActiveTab] = useState<'OVERVIEW' | 'USERS' | 'ROLES' | 'AUDIT' | 'MAP' | 'SETTINGS'>('OVERVIEW');
+  const [activeTab] = useRouteSection('/admin', ADMIN_SECTIONS);
   const [usersList, setUsersList] = useState<User[]>([]);
   const [wards, setWards] = useState<Ward[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
@@ -112,35 +118,6 @@ export const AdminDashboard: React.FC = () => {
         >
           <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} /> Refresh System
         </button>
-      </div>
-
-      {/* Tabs Bar */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-2 border-b border-slate-800">
-        {[
-          { id: 'OVERVIEW', label: 'Citywide Analytics', icon: Activity },
-          { id: 'USERS', label: `Users & Roles (${usersList.length})`, icon: Users },
-          { id: 'ROLES', label: 'RBAC Permission Matrix', icon: KeyRound },
-          { id: 'AUDIT', label: 'Forensic Audit Logs', icon: ShieldAlert },
-          { id: 'MAP', label: 'City Ward Map', icon: Layers },
-          { id: 'SETTINGS', label: 'System Adapters', icon: Settings },
-        ].map((tab) => {
-          const Icon = tab.icon;
-          const isActive = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id as any)}
-              className={`px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all flex items-center gap-2 ${
-                isActive
-                  ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40 shadow-sm'
-                  : 'bg-slate-900/80 hover:bg-slate-800 text-slate-400 hover:text-white border border-slate-800'
-              }`}
-            >
-              <Icon className="w-3.5 h-3.5" />
-              {tab.label}
-            </button>
-          );
-        })}
       </div>
 
       {/* View: Overview */}

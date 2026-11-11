@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useRouteSection } from '../../hooks/useRouteSection';
 import { useAuth } from '../../context/AuthContext';
 import { useNotifications } from '../../context/NotificationContext';
 import { api } from '../../services/api';
@@ -16,17 +17,15 @@ import {
   ShieldCheck, RefreshCw, X, AlertTriangle
 } from 'lucide-react';
 
-interface CitizenDashboardProps {
-  initialView?: 'OVERVIEW' | 'SUBMIT' | 'MAP' | 'FEEDBACK';
-}
+const CITIZEN_SECTIONS: Record<string, 'OVERVIEW' | 'SUBMIT'> = { '': 'OVERVIEW', report: 'SUBMIT' };
 
-export const CitizenDashboard: React.FC<CitizenDashboardProps> = ({ initialView = 'OVERVIEW' }) => {
+export const CitizenDashboard: React.FC = () => {
   const { user } = useAuth();
   const { showToast } = useNotifications();
 
   const [complaints, setComplaints] = useState<Complaint[]>([]);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
-  const [activeView, setActiveView] = useState<'OVERVIEW' | 'SUBMIT' | 'MAP' | 'FEEDBACK'>(initialView);
+  const [activeView, setActiveView] = useRouteSection('/citizen', CITIZEN_SECTIONS);
   const [selectedComplaint, setSelectedComplaint] = useState<Complaint | null>(null);
   const [ratingComplaint, setRatingComplaint] = useState<Complaint | null>(null);
   const [starRating, setStarRating] = useState<number>(5);

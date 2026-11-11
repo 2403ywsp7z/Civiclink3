@@ -3,14 +3,60 @@
 @tailwind utilities;
 
 @layer base {
-  :root {
-    --bg-primary: #090d16;
-    --text-primary: #f1f5f9;
+  /*
+   * Design tokens. Values are RGB channels so Tailwind can apply alpha
+   * (e.g. bg-card/80). Dark is the default; light is designed separately
+   * rather than inverted. Tailwind names live in tailwind.config.js.
+   */
+  :root,
+  html.dark {
+    color-scheme: dark;
+    --c-page: 11 17 32;          /* #0b1120 */
+    --c-sidebar: 13 20 37;       /* #0d1425 */
+    --c-header: 13 20 37;
+    --c-card: 19 28 51;          /* #131c33 */
+    --c-card-muted: 26 37 64;    /* #1a2540 */
+    --c-field: 15 23 42;         /* #0f172a */
+    --c-line: 39 52 82;          /* #273452 */
+    --c-line-strong: 61 77 112;  /* #3d4d70 */
+    --c-fg: 241 245 249;         /* #f1f5f9 */
+    --c-fg-secondary: 203 213 225; /* #cbd5e1 */
+    --c-fg-muted: 148 163 184;   /* #94a3b8 */
+    --c-primary: 34 211 238;     /* #22d3ee */
+    --c-primary-hover: 103 232 249;
+    --c-primary-fg: 8 20 33;     /* #081421 */
+    --c-link: 103 232 249;       /* #67e8f9 */
+    --c-focus: 56 189 248;       /* #38bdf8 */
+    --c-success: 52 211 153;     /* #34d399 */
+    --c-warning: 251 191 36;     /* #fbbf24 */
+    --c-danger: 248 113 113;     /* #f87171 */
+    --c-info: 96 165 250;        /* #60a5fa */
+    --bg-primary: rgb(var(--c-page));
+    --text-primary: rgb(var(--c-fg));
   }
 
   html.light {
-    --bg-primary: #f8fafc;
-    --text-primary: #0f172a;
+    color-scheme: light;
+    --c-page: 243 245 249;       /* #f3f5f9 */
+    --c-sidebar: 255 255 255;
+    --c-header: 255 255 255;
+    --c-card: 255 255 255;
+    --c-card-muted: 236 240 246; /* #ecf0f6 */
+    --c-field: 255 255 255;
+    --c-line: 214 220 230;       /* #d6dce6 */
+    --c-line-strong: 160 172 192;/* #a0acc0 */
+    --c-fg: 15 23 42;            /* #0f172a */
+    --c-fg-secondary: 51 65 85;  /* #334155 */
+    --c-fg-muted: 82 96 119;     /* #526077 */
+    --c-primary: 14 116 144;     /* #0e7490 */
+    --c-primary-hover: 21 94 117;
+    --c-primary-fg: 255 255 255;
+    --c-link: 14 116 144;
+    --c-focus: 2 132 199;        /* #0284c7 */
+    --c-success: 4 120 87;       /* #047857 */
+    --c-warning: 180 83 9;       /* #b45309 */
+    --c-danger: 185 28 28;       /* #b91c1c */
+    --c-info: 29 78 216;         /* #1d4ed8 */
   }
 
   body {
@@ -18,6 +64,20 @@
     background-color: var(--bg-primary);
     color: var(--text-primary);
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  :focus-visible {
+    outline: 2px solid rgb(var(--c-focus));
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
   }
 }
 

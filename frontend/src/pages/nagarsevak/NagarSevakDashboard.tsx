@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useRouteSection } from '../../hooks/useRouteSection';
 import { useAuth } from '../../context/AuthContext';
 import { useNotifications } from '../../context/NotificationContext';
 import { api } from '../../services/api';
@@ -21,11 +22,17 @@ import {
   Send, User, Sparkles, MapPin, X
 } from 'lucide-react';
 
+type NsSection = 'OVERVIEW' | 'COMPLAINTS' | 'PROJECTS' | 'REELS' | 'CLEANING' | 'ANNOUNCEMENTS' | 'FEEDBACK' | 'ANALYTICS';
+const NS_SECTIONS: Record<string, NsSection> = {
+  '': 'OVERVIEW', complaints: 'COMPLAINTS', projects: 'PROJECTS', reels: 'REELS',
+  cleaning: 'CLEANING', announcements: 'ANNOUNCEMENTS', feedback: 'FEEDBACK', analytics: 'ANALYTICS',
+};
+
 export const NagarSevakDashboard: React.FC = () => {
   const { user } = useAuth();
   const { showToast } = useNotifications();
 
-  const [activeTab, setActiveTab] = useState<'OVERVIEW' | 'COMPLAINTS' | 'PROJECTS' | 'REELS' | 'CLEANING' | 'ANNOUNCEMENTS' | 'FEEDBACK' | 'ANALYTICS'>('OVERVIEW');
+  const [activeTab] = useRouteSection('/nagarsevak', NS_SECTIONS);
   const [complaints, setComplaints] = useState<Complaint[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
@@ -157,37 +164,6 @@ export const NagarSevakDashboard: React.FC = () => {
             <Video className="w-4 h-4" /> Post Development Reel
           </button>
         </div>
-      </div>
-
-      {/* Navigation Sub-Tabs */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-2 border-b border-slate-800">
-        {[
-          { id: 'OVERVIEW', label: 'Ward Overview', icon: Activity },
-          { id: 'COMPLAINTS', label: `Complaints (${complaints.length})`, icon: Clock },
-          { id: 'PROJECTS', label: `Projects (${projects.length})`, icon: Building2 },
-          { id: 'REELS', label: 'Development Reels', icon: Video },
-          { id: 'ANNOUNCEMENTS', label: 'Announcements', icon: Megaphone },
-          { id: 'CLEANING', label: 'Sanitation Schedules', icon: Calendar },
-          { id: 'FEEDBACK', label: `Citizen Feedback (${feedbacks.length})`, icon: MessageSquare },
-          { id: 'ANALYTICS', label: 'Ward Intelligence', icon: Activity },
-        ].map((tab) => {
-          const Icon = tab.icon;
-          const isActive = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id as any)}
-              className={`px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all flex items-center gap-2 ${
-                isActive
-                  ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40 shadow-sm'
-                  : 'bg-slate-900/80 hover:bg-slate-800 text-slate-400 hover:text-white border border-slate-800'
-              }`}
-            >
-              <Icon className="w-3.5 h-3.5" />
-              {tab.label}
-            </button>
-          );
-        })}
       </div>
 
       {/* View: Overview */}
