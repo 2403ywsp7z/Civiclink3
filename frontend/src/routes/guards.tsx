@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link, Navigate, Outlet, useLocation } from 'react-router-dom';
-import { ShieldX, Loader2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { AppShell } from '../components/layout/AppShell';
 import { PublicLayout } from '../components/layout/PublicLayout';
@@ -14,23 +14,13 @@ export const FullPageSpinner: React.FC<{ label?: string }> = ({ label = 'Loading
   </div>
 );
 
-/** Signed-in only. Unauthenticated visitors go to /login and come back afterwards. */
-export const RequireAuth: React.FC = () => {
-  const { user, isLoading } = useAuth();
-  const location = useLocation();
-  if (!user) {
-    if (isLoading) return <FullPageSpinner label="Checking your session" />;
-    return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
-  }
-  return <Outlet />;
-};
-
-/** Role gate. The backend enforces the same rules; this only avoids showing pages that would fail. */
-export const RequireRole: React.FC<{ roles: Role[] }> = ({ roles }) => {
-  const { user } = useAuth();
-  if (!user) return null;
-  return roles.includes(user.role) ? <Outlet /> : <NotAuthorizedPage />;
-};
+/** A return path is used only if it is not another role's dashboard. */
+function canReturnTo(role: Role, path: string): boolean {
+  if (path === '/' || path.startsWith('/login') || path.startsWith('/register')) return false;
+  return !(Object.entries(ROLE_HOME) as [Role, string][]).some(
+    ([r, home]) => r !== role && (path === home || path.startsWith(`${home}/`)),
+  );
+}
 
 /** Login/register: already signed-in users are sent to their dashboard. */
 export const PublicOnly: React.FC = () => {
@@ -38,7 +28,7 @@ export const PublicOnly: React.FC = () => {
   const location = useLocation();
   if (user) {
     const from = (location.state as { from?: string } | null)?.from;
-    return <Navigate to={from && from !== '/' ? from : ROLE_HOME[user.role]} replace />;
+    return <Navigate to={from && canReturnTo(user.role, from) ? from : ROLE_HOME[user.role]} replace />;
   }
   return <Outlet />;
 };
@@ -54,22 +44,6 @@ export const HomeRoute: React.FC<{ landing: React.ReactNode }> = ({ landing }) =
   const { user } = useAuth();
   if (user) return <Navigate to={ROLE_HOME[user.role]} replace />;
   return <PublicLayout>{landing}</PublicLayout>;
-};
-
-export const NotAuthorizedPage: React.FC = () => {
-  const { user } = useAuth();
-  return (
-    <div className="mx-auto flex max-w-lg flex-col items-center px-4 py-20 text-center">
-      <ShieldX className="h-12 w-12 text-danger" aria-hidden="true" />
-      <h1 className="mt-4 text-2xl font-bold text-fg">Not authorized</h1>
-      <p className="mt-2 text-sm text-fg-secondary">Your account does not have access to this page.</p>
-      {user && (
-        <Link to={ROLE_HOME[user.role]} className="mt-6 inline-flex h-11 items-center rounded-lg bg-primary px-5 text-sm font-semibold text-primary-fg hover:bg-primary-hover">
-          Go to my dashboard
-        </Link>
-      )}
-    </div>
-  );
 };
 
 export const NotFoundPage: React.FC = () => (

@@ -1,13 +1,16 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { User, Role, Permission } from '../types';
-import { api } from '../services/api';
+import React, { createContext, useCallback, useContext, useEffect, useState, ReactNode } from 'react';
+import { User, Role } from '../types';
+import { api, ApiError, SESSION_EXPIRED_EVENT } from '../services/api';
 
 interface AuthContextType {
   user: User | null;
   isAuthenticated: boolean;
+  /** True until the stored session has been checked with /auth/me. */
   isLoading: boolean;
+  /** Set when a signed-in session could not be renewed; cleared on the next sign-in. */
+  sessionExpired: boolean;
   login: (email: string, password: string) => Promise<void>;
-  register: (data: any) => Promise<void>;
+  register: (data: Parameters<typeof api.register>[0]) => Promise<void>;
   logout: () => Promise<void>;
   hasRole: (roles: Role | Role[]) => boolean;
   refreshUser: () => Promise<void>;
@@ -15,76 +18,85 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const [user, setUser] = useState<User | null>(() => {
-    const saved = localStorage.getItem('civiclink_user');
-    if (saved) {
-      try {
-        return JSON.parse(saved);
-      } catch (e) {
-        return null;
-      }
-    }
-    return null;
-  });
-  const [isLoading, setIsLoading] = useState<boolean>(true);
+const USER_KEY = 'civiclink_user';
 
-  const refreshUser = async () => {
+function readCachedUser(): User | null {
+  if (!localStorage.getItem('civiclink_access_token')) return null;
+  try {
+    const saved = localStorage.getItem(USER_KEY);
+    return saved ? (JSON.parse(saved) as User) : null;
+  } catch {
+    return null;
+  }
+}
+
+export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
+  // The cached user lets a page reload render immediately; /auth/me then confirms it.
+  const [user, setUser] = useState<User | null>(readCachedUser);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [sessionExpired, setSessionExpired] = useState(false);
+
+  const refreshUser = useCallback(async () => {
     try {
-      if (localStorage.getItem('civiclink_access_token')) {
-        const u = await api.getCurrentUser();
-        setUser(u);
-        localStorage.setItem('civiclink_user', JSON.stringify(u));
-      } else {
+      if (!localStorage.getItem('civiclink_access_token')) {
+        setUser(null);
+        return;
+      }
+      const u = await api.getCurrentUser();
+      setUser(u);
+      localStorage.setItem(USER_KEY, JSON.stringify(u));
+    } catch (err) {
+      // 401 is handled by the session-expired event. A deactivated or deleted
+      // account (403/404) signs out; a network or server error keeps the
+      // cached session so a brief outage does not log the user out.
+      if (err instanceof ApiError && (err.status === 403 || err.status === 404)) {
+        api.clearTokens();
         setUser(null);
       }
-    } catch (err) {
-      setUser(null);
     } finally {
       setIsLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     refreshUser();
+  }, [refreshUser]);
+
+  useEffect(() => {
+    const onExpired = () => {
+      setUser(null);
+      setSessionExpired(true);
+    };
+    window.addEventListener(SESSION_EXPIRED_EVENT, onExpired);
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onExpired);
   }, []);
 
   const login = async (email: string, password: string) => {
-    setIsLoading(true);
-    try {
-      const res = await api.login({ email, password });
-      setUser(res.user);
-    } finally {
-      setIsLoading(false);
-    }
+    const res = await api.login({ email, password });
+    setSessionExpired(false);
+    setUser(res.user);
   };
 
-  const register = async (data: any) => {
-    setIsLoading(true);
-    try {
-      const res = await api.register(data);
-      setUser(res.user);
-    } finally {
-      setIsLoading(false);
-    }
+  const register = async (data: Parameters<typeof api.register>[0]) => {
+    const res = await api.register(data);
+    setSessionExpired(false);
+    setUser(res.user);
   };
 
   const logout = async () => {
     try {
       await api.logout();
     } finally {
-      setUser(null);
       api.clearTokens();
+      setSessionExpired(false);
+      setUser(null);
     }
   };
 
   const hasRole = (roles: Role | Role[]): boolean => {
     if (!user) return false;
     if (user.role === 'ADMIN') return true;
-    if (Array.isArray(roles)) {
-      return roles.includes(user.role);
-    }
-    return user.role === roles;
+    return Array.isArray(roles) ? roles.includes(user.role) : user.role === roles;
   };
 
   return (
@@ -93,6 +105,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         user,
         isAuthenticated: !!user,
         isLoading,
+        sessionExpired,
         login,
         register,
         logout,

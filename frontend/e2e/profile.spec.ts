@@ -54,7 +54,7 @@ test('profile: change password with validation and server errors', async ({ page
   await page.getByRole('menuitem', { name: 'Log out' }).click();
   await expect(page).toHaveURL(/\/login$/);
   await signIn(page, ORIGINAL);
-  await expect(page.getByText('Invalid email or password.')).toBeVisible();
+  await expect(page.getByText('Incorrect email or password.')).toBeVisible();
   await expect(page).toHaveURL(/\/login$/);
   await signIn(page, NEW_PASSWORD);
   await expect(page).toHaveURL(/\/citizen$/, { timeout: 15_000 });

@@ -1,6 +1,8 @@
 from typing import Optional
 from datetime import datetime
-from pydantic import BaseModel, EmailStr, Field
+import re
+
+from pydantic import BaseModel, EmailStr, Field, field_validator
 from app.models.user import RoleEnum
 
 
@@ -18,9 +20,13 @@ class UserCreate(BaseModel):
     is_verified: bool = True
 
 
+_PHONE_RE = re.compile(r"^\+?[0-9][0-9\s-]{6,18}$")
+
+
 class UserUpdate(BaseModel):
-    full_name: Optional[str] = None
-    phone: Optional[str] = None
+    full_name: Optional[str] = Field(None, max_length=255)
+    # An empty string clears the phone number.
+    phone: Optional[str] = Field(None, max_length=20)
     avatar_url: Optional[str] = None
     ward_id: Optional[str] = None
     department_id: Optional[str] = None
@@ -28,6 +34,26 @@ class UserUpdate(BaseModel):
     designation: Optional[str] = None
     is_active: Optional[bool] = None
     is_verified: Optional[bool] = None
+
+    @field_validator("full_name")
+    @classmethod
+    def _name(cls, v: Optional[str]) -> Optional[str]:
+        if v is None:
+            return v
+        v = v.strip()
+        if len(v) < 2:
+            raise ValueError("Full name must be at least 2 characters.")
+        return v
+
+    @field_validator("phone")
+    @classmethod
+    def _phone(cls, v: Optional[str]) -> Optional[str]:
+        if v is None:
+            return v
+        v = v.strip()
+        if v and not _PHONE_RE.match(v):
+            raise ValueError("Phone number may contain only digits, spaces, hyphens and a leading +.")
+        return v
 
 
 class UserRoleUpdate(BaseModel):

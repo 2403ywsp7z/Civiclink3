@@ -1,9 +1,9 @@
 import React, { useId, useState } from 'react';
-import { CheckCircle2, Loader2 } from 'lucide-react';
+import { CheckCircle2, Loader2, Pencil } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { ROLE_LABEL } from '../components/layout/navConfig';
 import { wardLabel } from '../utils/display';
-import { api } from '../services/api';
+import { api, ApiError } from '../services/api';
 
 /** Must match ChangePasswordRequest.new_password (min_length=6) in the backend. */
 const MIN_PASSWORD_LENGTH = 6;
@@ -133,23 +133,119 @@ const ChangePasswordForm: React.FC = () => {
   );
 };
 
+const PHONE_RE = /^\+?[0-9][0-9\s-]{6,18}$/;
+
+/** Edit full_name and phone via PATCH /users/{id}. Values on screen change only after the save succeeds. */
+const EditDetailsForm: React.FC<{ onSaved: () => void; onCancel: () => void }> = ({ onSaved, onCancel }) => {
+  const { user, refreshUser } = useAuth();
+  const [name, setName] = useState(user?.full_name ?? '');
+  const [phone, setPhone] = useState(user?.phone ?? '');
+  const [errors, setErrors] = useState<{ name?: string; phone?: string }>({});
+  const [serverError, setServerError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const nameId = useId();
+  const phoneId = useId();
+  if (!user) return null;
+
+  const onSubmit = async (ev: React.FormEvent) => {
+    ev.preventDefault();
+    setServerError(null);
+    const e: { name?: string; phone?: string } = {};
+    if (name.trim().length < 2) e.name = 'Enter your full name (at least 2 characters).';
+    if (phone.trim() && !PHONE_RE.test(phone.trim())) e.phone = 'Use digits, spaces or hyphens, with an optional leading +.';
+    setErrors(e);
+    if (Object.keys(e).length) return;
+
+    setSaving(true);
+    try {
+      await api.updateProfile(user.id, { full_name: name.trim(), phone: phone.trim() });
+      await refreshUser();
+      onSaved();
+    } catch (err) {
+      setServerError(
+        err instanceof ApiError && err.status === 0
+          ? 'Cannot reach the server. Your changes were not saved.'
+          : `Your changes were not saved: ${err instanceof Error ? err.message : 'unknown error'}`,
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const field = (invalid: boolean) =>
+    `mt-1 block h-11 w-full rounded-lg border bg-field px-3 text-sm text-fg outline-none focus:ring-2 focus:ring-focus ${
+      invalid ? 'border-danger' : 'border-line-strong'
+    }`;
+
+  return (
+    <form onSubmit={onSubmit} noValidate className="mt-6 max-w-md space-y-4 border-t border-line pt-6" aria-label="Edit details">
+      <div>
+        <label htmlFor={nameId} className="block text-sm font-medium text-fg">Full name</label>
+        <input id={nameId} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name"
+          aria-invalid={errors.name ? true : undefined} aria-describedby={errors.name ? `${nameId}-e` : undefined}
+          className={field(!!errors.name)} />
+        {errors.name && <p id={`${nameId}-e`} className="mt-1 text-xs text-danger">{errors.name}</p>}
+      </div>
+      <div>
+        <label htmlFor={phoneId} className="block text-sm font-medium text-fg">
+          Phone <span className="font-normal text-fg-muted">(optional; leave empty to remove)</span>
+        </label>
+        <input id={phoneId} type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="tel"
+          aria-invalid={errors.phone ? true : undefined} aria-describedby={errors.phone ? `${phoneId}-e` : undefined}
+          className={field(!!errors.phone)} />
+        {errors.phone && <p id={`${phoneId}-e`} className="mt-1 text-xs text-danger">{errors.phone}</p>}
+      </div>
+      {serverError && (
+        <p role="alert" className="rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger">{serverError}</p>
+      )}
+      <div className="flex gap-3">
+        <button type="submit" disabled={saving}
+          className="inline-flex h-11 items-center gap-2 rounded-lg bg-primary px-5 text-sm font-semibold text-primary-fg hover:bg-primary-hover disabled:opacity-60">
+          {saving && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+          Save changes
+        </button>
+        <button type="button" onClick={onCancel} disabled={saving}
+          className="inline-flex h-11 items-center rounded-lg border border-line-strong px-5 text-sm font-medium text-fg hover:bg-card-muted">
+          Cancel
+        </button>
+      </div>
+    </form>
+  );
+};
+
 /** Signed-in user's profile, from /auth/me. */
 export const ProfilePage: React.FC = () => {
   const { user } = useAuth();
+  const [editing, setEditing] = useState(false);
+  const [saved, setSaved] = useState(false);
   if (!user) return null;
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
       <section className="rounded-xl border border-line bg-card p-6" aria-labelledby="profile-heading">
-        <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-center gap-4">
           <span className="flex h-14 w-14 items-center justify-center rounded-full bg-primary text-xl font-bold text-primary-fg" aria-hidden="true">
             {user.full_name.charAt(0).toUpperCase()}
           </span>
-          <div>
+          <div className="min-w-0 flex-1">
             <h1 id="profile-heading" className="text-xl font-bold text-fg">{user.full_name}</h1>
             <p className="text-sm text-fg-muted">{ROLE_LABEL[user.role]}</p>
           </div>
+          {!editing && (
+            <button type="button" onClick={() => { setEditing(true); setSaved(false); }}
+              className="inline-flex h-11 items-center gap-2 rounded-lg border border-line-strong px-4 text-sm font-medium text-fg hover:bg-card-muted">
+              <Pencil className="h-4 w-4" aria-hidden="true" /> Edit details
+            </button>
+          )}
         </div>
+        {saved && (
+          <p role="status" className="mt-4 flex items-center gap-2 rounded-lg border border-success/40 bg-success/10 px-3 py-2 text-sm text-fg">
+            <CheckCircle2 className="h-4 w-4 text-success" aria-hidden="true" /> Your details were saved.
+          </p>
+        )}
+        {editing ? (
+          <EditDetailsForm key={user.id} onCancel={() => setEditing(false)} onSaved={() => { setEditing(false); setSaved(true); }} />
+        ) : null}
         <dl className="mt-6 divide-y divide-line border-t border-line">
           <Row label="Email" value={user.email} />
           <Row label="Phone" value={user.phone} />

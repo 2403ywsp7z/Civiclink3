@@ -5,9 +5,8 @@ import { AuthProvider } from './context/AuthContext';
 import { NotificationProvider } from './context/NotificationContext';
 import { AppShell } from './components/layout/AppShell';
 import { PublicLayout } from './components/layout/PublicLayout';
-import {
-  AdaptiveLayout, HomeRoute, NotFoundPage, PublicOnly, RequireAuth, RequireRole,
-} from './routes/guards';
+import { AdaptiveLayout, HomeRoute, NotFoundPage, PublicOnly } from './routes/guards';
+import { RequireAuth, RequireRole } from './routes/ProtectedRoute';
 import { LandingPage } from './pages/LandingPage';
 import { AuthPage } from './pages/AuthPage';
 import { ProfilePage } from './pages/ProfilePage';

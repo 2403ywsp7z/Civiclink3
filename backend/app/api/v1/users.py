@@ -192,7 +192,7 @@ async def update_user_profile(
     if payload.full_name is not None:
         user.full_name = payload.full_name
     if payload.phone is not None:
-        user.phone = payload.phone
+        user.phone = payload.phone or None  # "" clears the number
     if payload.avatar_url is not None:
         user.avatar_url = payload.avatar_url
 

@@ -7,6 +7,17 @@ import {
 
 const API_BASE_URL = '/api/v1';
 
+/** Fired when a signed-in request fails authentication and the refresh token cannot renew it. */
+export const SESSION_EXPIRED_EVENT = 'civiclink:session-expired';
+
+/** Error with the HTTP status (0 = network failure) so callers can tell causes apart. */
+export class ApiError extends Error {
+  constructor(public status: number, message: string) {
+    super(message);
+    this.name = 'ApiError';
+  }
+}
+
 /**
  * FastAPI returns `detail` as a string for HTTPException and as a list of
  * {loc, msg} objects for validation (422) errors. Turn either into readable text.
@@ -47,7 +58,8 @@ class ApiClient {
 
   private async request<T>(
     endpoint: string,
-    options: RequestInit = {}
+    options: RequestInit = {},
+    opts: { ignoreSessionExpiry?: boolean } = {},
   ): Promise<T> {
     const token = this.getAccessToken();
     const headers: Record<string, string> = {
@@ -63,33 +75,44 @@ class ApiClient {
     }
 
     const url = `${API_BASE_URL}${endpoint}`;
-    let response = await fetch(url, {
-      ...options,
-      headers,
-    });
+    const send = async () => {
+      try {
+        return await fetch(url, { ...options, headers });
+      } catch (err) {
+        if (err instanceof DOMException && err.name === 'AbortError') throw err;
+        throw new ApiError(0, 'Cannot reach the server. Check your connection and try again.');
+      }
+    };
+    let response = await send();
 
-    // Handle 401 Unauthorized -> try refresh token
-    if (response.status === 401 && this.getRefreshToken()) {
-      const refreshed = await this.tryRefreshToken();
+    // 401 on an authenticated request: try the refresh token once.
+    if (response.status === 401 && token) {
+      const refreshed = this.getRefreshToken() ? await this.tryRefreshToken() : false;
       if (refreshed) {
-        // Retry original request with new token
         headers['Authorization'] = `Bearer ${this.getAccessToken()}`;
-        response = await fetch(url, {
-          ...options,
-          headers,
-        });
+        response = await send();
+      }
+      if (response.status === 401) {
+        this.clearTokens();
+        if (!opts.ignoreSessionExpiry) window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
+        throw new ApiError(401, 'Your session has expired. Please sign in again.');
       }
     }
 
     if (!response.ok) {
-      let errorMessage = 'An error occurred';
+      let detail: string | null = null;
       try {
         const errorData = await response.json();
-        errorMessage = formatErrorDetail(errorData.detail) || errorData.message || errorMessage;
-      } catch (e) {
-        errorMessage = `HTTP error ${response.status}: ${response.statusText}`;
+        detail = formatErrorDetail(errorData.detail) || errorData.message || null;
+      } catch {
+        /* non-JSON body */
       }
-      throw new Error(errorMessage);
+      if (!detail) {
+        detail = response.status >= 500
+          ? `The server had a problem (error ${response.status}). Please try again later.`
+          : `Request failed (error ${response.status}).`;
+      }
+      throw new ApiError(response.status, detail);
     }
 
     // Handle 204 No Content
@@ -100,7 +123,17 @@ class ApiClient {
     return response.json();
   }
 
-  private async tryRefreshToken(): Promise<boolean> {
+  private refreshing: Promise<boolean> | null = null;
+
+  /** Concurrent 401s share one refresh request. */
+  private tryRefreshToken(): Promise<boolean> {
+    if (!this.refreshing) {
+      this.refreshing = this.doRefresh().finally(() => { this.refreshing = null; });
+    }
+    return this.refreshing;
+  }
+
+  private async doRefresh(): Promise<boolean> {
     try {
       const refreshToken = this.getRefreshToken();
       if (!refreshToken) return false;
@@ -150,6 +183,14 @@ class ApiClient {
     return this.request<User>('/auth/me');
   }
 
+  /** PATCH /users/{id}: a user may update their own full_name and phone. */
+  async updateProfile(id: string, data: { full_name?: string; phone?: string }): Promise<User> {
+    return this.request<User>(`/users/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    });
+  }
+
   /** Requires the current password. Does not end other sessions (the backend has no token revocation). */
   async changePassword(oldPassword: string, newPassword: string): Promise<{ message: string }> {
     return this.request<{ message: string }>('/auth/change-password', {
@@ -160,7 +201,7 @@ class ApiClient {
 
   async logout(): Promise<void> {
     try {
-      await this.request('/auth/logout', { method: 'POST' });
+      await this.request('/auth/logout', { method: 'POST' }, { ignoreSessionExpiry: true });
     } finally {
       this.clearTokens();
     }
