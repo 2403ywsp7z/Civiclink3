@@ -14,6 +14,7 @@ from app.models.user import (
 
 # Standard Bearer auth scheme
 security_bearer = HTTPBearer(auto_error=True)
+optional_bearer = HTTPBearer(auto_error=False)
 
 # Default base permission matrix
 DEFAULT_ROLE_PERMISSIONS = {
@@ -128,6 +129,20 @@ async def get_current_user(
             detail="User account is deactivated",
         )
     return user
+
+
+async def get_optional_user(
+    token_auth: Optional[HTTPAuthorizationCredentials] = Security(optional_bearer),
+    db: AsyncSession = Depends(get_db),
+) -> Optional[User]:
+    """For public endpoints that personalise for signed-in users.
+
+    No Authorization header -> None (anonymous). A header that is present but
+    invalid still raises 401, so clients can detect an expired session.
+    """
+    if token_auth is None:
+        return None
+    return await get_current_user(token_auth=token_auth, db=db)
 
 
 async def get_current_active_user(

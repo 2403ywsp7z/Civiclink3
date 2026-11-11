@@ -148,32 +148,32 @@ export const ReelUploadModal: React.FC<ReelUploadModalProps> = ({ isOpen, onClos
   };
 
   const inputCls =
-    'w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white outline-none focus:border-cyan-400';
+    'w-full px-3.5 py-2.5 rounded-xl bg-page border border-line text-fg outline-none focus:border-primary';
 
   return (
     <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in">
-      <div className="w-full max-w-lg max-h-[92vh] overflow-y-auto bg-slate-900 rounded-3xl border border-cyan-500/30 shadow-2xl p-6 sm:p-8 relative">
-        <button onClick={onClose} className="absolute top-6 right-6 text-slate-400 hover:text-white p-1 rounded-lg">
+      <div className="w-full max-w-lg max-h-[92vh] overflow-y-auto bg-card rounded-3xl border border-primary/30 shadow-2xl p-6 sm:p-8 relative">
+        <button onClick={onClose} className="absolute top-6 right-6 text-fg-muted hover:text-fg p-1 rounded-lg">
           <X className="w-5 h-5" />
         </button>
 
         <div className="flex items-center gap-2.5 mb-2">
-          <div className="p-2 rounded-xl bg-cyan-500/20 text-cyan-400 border border-cyan-500/30">
+          <div className="p-2 rounded-xl bg-primary/15 text-primary border border-primary/30">
             <Video className="w-5 h-5" />
           </div>
-          <h3 className="text-xl font-bold text-white tracking-tight">Submit Development Reel</h3>
+          <h3 className="text-xl font-bold text-fg tracking-tight">Submit Development Reel</h3>
         </div>
-        <p className="text-xs text-slate-400 mb-6">
+        <p className="text-xs text-fg-muted mb-6">
           Upload real footage of completed or ongoing work. Reels are reviewed before publication.
         </p>
 
         {loadError && (
-          <div className="mb-4 p-3 rounded-xl bg-rose-950/40 border border-rose-500/40 text-xs text-rose-300">{loadError}</div>
+          <div className="mb-4 p-3 rounded-xl bg-danger/15 border border-danger/40 text-xs text-danger">{loadError}</div>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4 text-xs">
           <div>
-            <label className="block font-bold uppercase tracking-wider text-slate-300 mb-1">Reel Title *</label>
+            <label className="block font-bold uppercase tracking-wider text-fg-secondary mb-1">Reel Title *</label>
             <input
               type="text"
               required
@@ -185,13 +185,13 @@ export const ReelUploadModal: React.FC<ReelUploadModalProps> = ({ isOpen, onClos
           </div>
 
           <div>
-            <label className="block font-bold uppercase tracking-wider text-slate-300 mb-1">Description</label>
+            <label className="block font-bold uppercase tracking-wider text-fg-secondary mb-1">Description</label>
             <textarea rows={2} value={description} onChange={(e) => setDescription(e.target.value)} className={inputCls} />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block font-bold uppercase tracking-wider text-slate-300 mb-1">Ward *</label>
+              <label className="block font-bold uppercase tracking-wider text-fg-secondary mb-1">Ward *</label>
               <select
                 required
                 disabled={wardLocked}
@@ -208,7 +208,7 @@ export const ReelUploadModal: React.FC<ReelUploadModalProps> = ({ isOpen, onClos
               </select>
             </div>
             <div>
-              <label className="block font-bold uppercase tracking-wider text-slate-300 mb-1">Category *</label>
+              <label className="block font-bold uppercase tracking-wider text-fg-secondary mb-1">Category *</label>
               <select required value={category} onChange={(e) => setCategory(e.target.value)} className={inputCls}>
                 <option value="">Select category…</option>
                 {REEL_CATEGORIES.map((c) => (
@@ -221,7 +221,7 @@ export const ReelUploadModal: React.FC<ReelUploadModalProps> = ({ isOpen, onClos
           </div>
 
           <div>
-            <label className="block font-bold uppercase tracking-wider text-slate-300 mb-1">Linked Project</label>
+            <label className="block font-bold uppercase tracking-wider text-fg-secondary mb-1">Linked Project</label>
             <select value={selectedProjectId} onChange={(e) => setSelectedProjectId(e.target.value)} className={inputCls}>
               <option value="">None</option>
               {projects.map((p) => (
@@ -233,10 +233,10 @@ export const ReelUploadModal: React.FC<ReelUploadModalProps> = ({ isOpen, onClos
           </div>
 
           <div>
-            <label className="block font-bold uppercase tracking-wider text-slate-300 mb-1">Video File (MP4 / WebM) *</label>
+            <label className="block font-bold uppercase tracking-wider text-fg-secondary mb-1">Video File (MP4 / WebM) *</label>
             <input type="file" accept="video/mp4,video/webm" onChange={handleVideoChange} className={inputCls} />
             {videoFile && (
-              <p className="mt-1 text-[11px] text-slate-400">
+              <p className="mt-1 text-[11px] text-fg-muted">
                 {videoFile.name} • {(videoFile.size / (1024 * 1024)).toFixed(1)} MB • duration:{' '}
                 {videoDuration !== null ? `${videoDuration}s` : 'could not be read'}
               </p>
@@ -244,18 +244,18 @@ export const ReelUploadModal: React.FC<ReelUploadModalProps> = ({ isOpen, onClos
           </div>
 
           <div>
-            <label className="block font-bold uppercase tracking-wider text-slate-300 mb-1">Thumbnail Image (optional)</label>
+            <label className="block font-bold uppercase tracking-wider text-fg-secondary mb-1">Thumbnail Image (optional)</label>
             <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleThumbChange} className={inputCls} />
           </div>
 
           <div className="pt-2 flex items-center justify-end gap-3">
-            <button type="button" onClick={onClose} className="px-4 py-2.5 rounded-xl font-bold text-slate-400 bg-slate-800 hover:text-white">
+            <button type="button" onClick={onClose} className="px-4 py-2.5 rounded-xl font-bold text-fg-muted bg-card-muted hover:text-fg">
               Cancel
             </button>
             <button
               type="submit"
               disabled={isUploading}
-              className="px-5 py-2.5 rounded-xl font-extrabold text-slate-950 bg-gradient-to-r from-cyan-400 to-emerald-400 flex items-center gap-2 disabled:opacity-50"
+              className="px-5 py-2.5 rounded-xl font-extrabold text-primary-fg bg-gradient-to-r from-primary to-success flex items-center gap-2 disabled:opacity-50"
             >
               {isUploading ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
               {isUploading ? 'Uploading…' : 'Upload & Submit'}

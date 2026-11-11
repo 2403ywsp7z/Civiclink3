@@ -37,33 +37,6 @@ export default {
         warning: 'rgb(var(--c-warning) / <alpha-value>)',
         danger: 'rgb(var(--c-danger) / <alpha-value>)',
         info: 'rgb(var(--c-info) / <alpha-value>)',
-        civic: {
-          50: '#ecfeff',
-          100: '#cffafe',
-          200: '#a5f3fc',
-          300: '#67e8f9',
-          400: '#22d3ee',
-          500: '#06b6d4',
-          600: '#0891b2',
-          700: '#0e7490',
-          800: '#155e75',
-          900: '#164e63',
-          950: '#083344',
-        },
-        gov: {
-          blue: '#0284c7',
-          emerald: '#10b981',
-          amber: '#f59e0b',
-          crimson: '#ef4444',
-          indigo: '#6366f1',
-        },
-        dark: {
-          bg: '#090d16',
-          surface: '#0f172a',
-          card: '#1e293b',
-          border: '#334155',
-          glow: 'rgba(6, 182, 212, 0.15)',
-        }
       },
       fontFamily: {
         sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
@@ -83,9 +56,10 @@ export default {
         }
       },
       boxShadow: {
-        'glow-cyan': '0 0 25px -5px rgba(6, 182, 212, 0.3)',
-        'glow-blue': '0 0 25px -5px rgba(2, 132, 199, 0.3)',
-        'glow-emerald': '0 0 25px -5px rgba(16, 185, 129, 0.3)',
+        // Theme-aware glows (token colours, so they adapt to light/dark).
+        'glow-cyan': '0 0 25px -5px rgb(var(--c-primary) / 0.3)',
+        'glow-blue': '0 0 25px -5px rgb(var(--c-info) / 0.3)',
+        'glow-emerald': '0 0 25px -5px rgb(var(--c-success) / 0.3)',
       }
     },
   },

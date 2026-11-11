@@ -18,7 +18,7 @@
     --c-card-muted: 26 37 64;    /* #1a2540 */
     --c-field: 15 23 42;         /* #0f172a */
     --c-line: 39 52 82;          /* #273452 */
-    --c-line-strong: 61 77 112;  /* #3d4d70 */
+    --c-line-strong: 94 110 140; /* #5e6e8c, 3.47:1 on field */
     --c-fg: 241 245 249;         /* #f1f5f9 */
     --c-fg-secondary: 203 213 225; /* #cbd5e1 */
     --c-fg-muted: 148 163 184;   /* #94a3b8 */
@@ -44,17 +44,17 @@
     --c-card-muted: 236 240 246; /* #ecf0f6 */
     --c-field: 255 255 255;
     --c-line: 214 220 230;       /* #d6dce6 */
-    --c-line-strong: 160 172 192;/* #a0acc0 */
+    --c-line-strong: 120 131 150;/* #788396, 3.83:1 on field */
     --c-fg: 15 23 42;            /* #0f172a */
     --c-fg-secondary: 51 65 85;  /* #334155 */
     --c-fg-muted: 82 96 119;     /* #526077 */
-    --c-primary: 14 116 144;     /* #0e7490 */
-    --c-primary-hover: 21 94 117;
+    --c-primary: 14 104 130;     /* #0e6882 */
+    --c-primary-hover: 12 84 105; /* #0c5469 */
     --c-primary-fg: 255 255 255;
-    --c-link: 14 116 144;
+    --c-link: 14 104 130;
     --c-focus: 2 132 199;        /* #0284c7 */
-    --c-success: 4 120 87;       /* #047857 */
-    --c-warning: 180 83 9;       /* #b45309 */
+    --c-success: 4 108 78;       /* #046c4e */
+    --c-warning: 161 74 8;       /* #a14a08 */
     --c-danger: 185 28 28;       /* #b91c1c */
     --c-info: 29 78 216;         /* #1d4ed8 */
   }
@@ -81,98 +81,34 @@
   }
 }
 
-/* Light mode specific theme overrides */
-html.light .bg-\[\#090d16\] {
-  background-color: #f8fafc !important;
-}
-
-html.light .bg-slate-950 {
-  background-color: #f1f5f9 !important;
-  color: #0f172a;
-}
-
-html.light .bg-slate-900 {
-  background-color: #ffffff !important;
-  color: #0f172a;
-}
-
-html.light .bg-slate-900\/90,
-html.light .bg-slate-900\/80,
-html.light .bg-slate-900\/70,
-html.light .bg-slate-900\/60 {
-  background-color: rgba(255, 255, 255, 0.95) !important;
-  color: #0f172a;
-}
-
-html.light .bg-slate-950\/80,
-html.light .bg-slate-950\/60 {
-  background-color: rgba(241, 245, 249, 0.95) !important;
-  color: #0f172a;
-}
-
-html.light .border-slate-800,
-html.light .border-slate-800\/80,
-html.light .border-slate-800\/60 {
-  border-color: #e2e8f0 !important;
-}
-
-html.light .border-slate-700,
-html.light .border-slate-700\/80 {
-  border-color: #cbd5e1 !important;
-}
-
-html.light .text-white {
-  color: #0f172a !important;
-}
-
-html.light .text-slate-100,
-html.light .text-slate-200 {
-  color: #1e293b !important;
-}
-
-html.light .text-slate-300 {
-  color: #334155 !important;
-}
-
-html.light .text-slate-400 {
-  color: #64748b !important;
-}
-
-html.light .bg-slate-800,
-html.light .bg-slate-800\/60,
-html.light .bg-slate-800\/80 {
-  background-color: #e2e8f0 !important;
-  color: #1e293b !important;
-}
-
-html.light footer {
-  background-color: #f1f5f9 !important;
-  border-color: #e2e8f0 !important;
-}
-
-/* Custom Scrollbars */
+/* Scrollbars (tokens, so both themes are covered) */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
 }
-
 ::-webkit-scrollbar-track {
-  background: var(--bg-primary);
+  background: rgb(var(--c-page));
 }
-
 ::-webkit-scrollbar-thumb {
-  background: #334155;
+  background: rgb(var(--c-line-strong));
   border-radius: 9999px;
 }
-
 ::-webkit-scrollbar-thumb:hover {
-  background: #06b6d4;
+  background: rgb(var(--c-fg-muted));
 }
 
-html.light ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+/* Leaflet: tokens instead of hard-coded map colours */
+.leaflet-container {
+  width: 100%;
+  height: 100%;
+  background-color: rgb(var(--c-card-muted));
+  font-family: 'Inter', sans-serif;
 }
-
-html.light ::-webkit-scrollbar-thumb:hover {
-  background: #0284c7;
+html.dark .leaflet-tile {
+  filter: brightness(0.75) invert(1) contrast(2.2) hue-rotate(180deg) saturate(0.35);
+}
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  background: rgb(var(--c-card));
+  color: rgb(var(--c-fg));
 }

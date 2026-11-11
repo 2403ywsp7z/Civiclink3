@@ -81,23 +81,23 @@ export const CitizenDashboard: React.FC = () => {
       <LoadErrorBanner message={loadError} onRetry={() => fetchCitizenData()} />
       
       {/* Top Banner & Quick Actions */}
-      <div className="p-6 sm:p-8 rounded-3xl bg-gradient-to-r from-slate-900 via-cyan-950/40 to-slate-900 border border-cyan-500/20 shadow-2xl flex flex-wrap items-center justify-between gap-6">
+      <div className="p-6 sm:p-8 rounded-3xl bg-gradient-to-r from-card via-primary/15 to-card border border-primary/20 shadow-2xl flex flex-wrap items-center justify-between gap-6">
         <div>
-          <div className="flex items-center gap-2 text-xs font-bold text-cyan-400 uppercase tracking-wider mb-1">
-            <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse" />
+          <div className="flex items-center gap-2 text-xs font-bold text-primary uppercase tracking-wider mb-1">
+            <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
             Citizen Self-Service Portal • {wardLabel(user?.ward_number, user?.ward_name)}
           </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-white">
+          <h1 className="text-2xl sm:text-3xl font-black text-fg">
             Welcome, {user?.full_name}
           </h1>
-          <p className="text-xs sm:text-sm text-slate-300 mt-1">
+          <p className="text-xs sm:text-sm text-fg-secondary mt-1">
             Report civic hazards, track repair timelines in real-time, and rate completed resolutions.
           </p>
         </div>
 
         <button
           onClick={() => setActiveView(activeView === 'SUBMIT' ? 'OVERVIEW' : 'SUBMIT')}
-          className="px-6 py-3 rounded-2xl font-black text-xs sm:text-sm text-slate-950 bg-gradient-to-r from-cyan-400 via-sky-300 to-emerald-400 hover:from-cyan-300 hover:to-emerald-300 shadow-glow-cyan flex items-center gap-2 transition-all transform hover:scale-105"
+          className="px-6 py-3 rounded-2xl font-black text-xs sm:text-sm text-primary-fg bg-gradient-to-r from-primary via-info to-success hover:from-primary hover:to-success shadow-glow-cyan flex items-center gap-2 transition-all transform hover:scale-105"
         >
           <Camera className="w-4 h-4" />
           {activeView === 'SUBMIT' ? 'View My Grievances' : 'Report Civic Grievance (Camera + GPS)'}
@@ -122,32 +122,32 @@ export const CitizenDashboard: React.FC = () => {
         <>
           {/* Quick Metrics */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800 flex items-center justify-between">
+            <div className="p-5 rounded-2xl bg-card/80 border border-line flex items-center justify-between">
               <div>
-                <span className="text-xs font-bold uppercase text-slate-400">Total Grievances</span>
-                <div className="text-3xl font-black text-white mt-1">{totalSubmitted}</div>
+                <span className="text-xs font-bold uppercase text-fg-muted">Total Grievances</span>
+                <div className="text-3xl font-black text-fg mt-1">{totalSubmitted}</div>
               </div>
-              <div className="w-12 h-12 rounded-2xl bg-cyan-500/10 text-cyan-400 flex items-center justify-center">
+              <div className="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center">
                 <Clock className="w-6 h-6" />
               </div>
             </div>
 
-            <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800 flex items-center justify-between">
+            <div className="p-5 rounded-2xl bg-card/80 border border-line flex items-center justify-between">
               <div>
-                <span className="text-xs font-bold uppercase text-slate-400">In Active Resolution</span>
-                <div className="text-3xl font-black text-cyan-400 mt-1">{totalInProgress}</div>
+                <span className="text-xs font-bold uppercase text-fg-muted">In Active Resolution</span>
+                <div className="text-3xl font-black text-primary mt-1">{totalInProgress}</div>
               </div>
-              <div className="w-12 h-12 rounded-2xl bg-cyan-500/10 text-cyan-400 flex items-center justify-center">
+              <div className="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center">
                 <RefreshCw className="w-6 h-6" />
               </div>
             </div>
 
-            <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800 flex items-center justify-between">
+            <div className="p-5 rounded-2xl bg-card/80 border border-line flex items-center justify-between">
               <div>
-                <span className="text-xs font-bold uppercase text-slate-400">Successfully Resolved</span>
-                <div className="text-3xl font-black text-emerald-400 mt-1">{totalResolved}</div>
+                <span className="text-xs font-bold uppercase text-fg-muted">Successfully Resolved</span>
+                <div className="text-3xl font-black text-success mt-1">{totalResolved}</div>
               </div>
-              <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center">
+              <div className="w-12 h-12 rounded-2xl bg-success/10 text-success flex items-center justify-center">
                 <CheckCircle className="w-6 h-6" />
               </div>
             </div>
@@ -156,24 +156,24 @@ export const CitizenDashboard: React.FC = () => {
           {/* Grievances List */}
           <div className="space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-lg font-bold text-white flex items-center gap-2">
-                <Clock className="w-5 h-5 text-cyan-400" />
+              <h3 className="text-lg font-bold text-fg flex items-center gap-2">
+                <Clock className="w-5 h-5 text-primary" />
                 My Registered Grievances ({complaints.length})
               </h3>
               <button
                 onClick={fetchCitizenData}
-                className="text-xs text-cyan-400 hover:underline flex items-center gap-1"
+                className="text-xs text-primary hover:underline flex items-center gap-1"
               >
                 <RefreshCw className={`w-3 h-3 ${isLoading ? 'animate-spin' : ''}`} /> Refresh
               </button>
             </div>
 
             {complaints.length === 0 ? (
-              <div className="p-12 text-center rounded-3xl bg-slate-900/60 border border-slate-800 text-slate-400">
+              <div className="p-12 text-center rounded-3xl bg-card/60 border border-line text-fg-muted">
                 <p className="text-sm">You have not submitted any complaints yet.</p>
                 <button
                   onClick={() => setActiveView('SUBMIT')}
-                  className="mt-4 px-5 py-2.5 rounded-xl font-bold text-xs bg-cyan-500 text-slate-950 shadow-glow-cyan"
+                  className="mt-4 px-5 py-2.5 rounded-xl font-bold text-xs bg-primary text-primary-fg shadow-glow-cyan"
                 >
                   Report First Issue Now
                 </button>
@@ -197,8 +197,8 @@ export const CitizenDashboard: React.FC = () => {
 
           {/* Nearby Civic Issues Live Map */}
           <div className="space-y-4 pt-4">
-            <h3 className="text-lg font-bold text-white flex items-center gap-2">
-              <MapPin className="w-5 h-5 text-cyan-400" />
+            <h3 className="text-lg font-bold text-fg flex items-center gap-2">
+              <MapPin className="w-5 h-5 text-primary" />
               {user?.ward_number ? `Ward #${user.ward_number} Map` : 'City Ward Map (Ward not assigned)'}
             </h3>
             <LiveCivicMap wardId={user?.ward_id} />
@@ -209,43 +209,43 @@ export const CitizenDashboard: React.FC = () => {
       {/* Selected Complaint Detail / Timeline Modal */}
       {selectedComplaint && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in">
-          <div className="w-full max-w-3xl bg-slate-900 rounded-3xl border border-cyan-500/30 shadow-2xl p-6 sm:p-8 max-h-[90vh] overflow-y-auto relative space-y-6">
+          <div className="w-full max-w-3xl bg-card rounded-3xl border border-primary/30 shadow-2xl p-6 sm:p-8 max-h-[90vh] overflow-y-auto relative space-y-6">
             <button
               onClick={() => setSelectedComplaint(null)}
-              className="absolute top-6 right-6 text-slate-400 hover:text-white p-1 rounded-lg"
+              className="absolute top-6 right-6 text-fg-muted hover:text-fg p-1 rounded-lg"
             >
               <X className="w-5 h-5" />
             </button>
 
             <div className="flex items-center gap-3">
-              <span className="font-mono text-xs font-bold text-cyan-400 bg-cyan-950 px-2.5 py-1 rounded border border-cyan-800">
+              <span className="font-mono text-xs font-bold text-primary bg-primary/15 px-2.5 py-1 rounded border border-primary/30">
                 {selectedComplaint.tracking_number}
               </span>
               <StatusBadge status={selectedComplaint.status} type="complaint" />
             </div>
 
             <div>
-              <h2 className="text-xl font-bold text-white">{selectedComplaint.title}</h2>
-              <p className="text-xs text-slate-300 mt-2 leading-relaxed">{selectedComplaint.description}</p>
+              <h2 className="text-xl font-bold text-fg">{selectedComplaint.title}</h2>
+              <p className="text-xs text-fg-secondary mt-2 leading-relaxed">{selectedComplaint.description}</p>
             </div>
 
             {/* Evidence details */}
             {selectedComplaint.evidence && selectedComplaint.evidence.length > 0 && (
-              <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-3">
-                <h4 className="text-xs font-bold uppercase text-slate-400">Attached Evidence & Location</h4>
+              <div className="p-4 rounded-2xl bg-page border border-line space-y-3">
+                <h4 className="text-xs font-bold uppercase text-fg-muted">Attached Evidence & Location</h4>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   {selectedComplaint.evidence.map((ev) => (
-                    <div key={ev.id} className="rounded-xl overflow-hidden bg-slate-900 border border-slate-800">
+                    <div key={ev.id} className="rounded-xl overflow-hidden bg-card border border-line">
                       <img src={ev.file_url} alt="Evidence" className="w-full h-40 object-cover" />
                       <div className="p-3 text-xs space-y-1">
                         <div className="flex items-center justify-between">
                           <StatusBadge status={ev.verification_status} type="verification" size="sm" />
-                          <span className="text-[10px] text-slate-400 font-mono">
+                          <span className="text-[10px] text-fg-muted font-mono">
                             {ev.source === 'CAMERA_CAPTURE' ? 'CAMERA' : 'UPLOAD'}
                           </span>
                         </div>
                         {ev.verification_notes && (
-                          <p className="text-[10px] text-slate-400">{ev.verification_notes}</p>
+                          <p className="text-[10px] text-fg-muted">{ev.verification_notes}</p>
                         )}
                       </div>
                     </div>
@@ -266,19 +266,19 @@ export const CitizenDashboard: React.FC = () => {
       {/* Citizen Rating Modal */}
       {ratingComplaint && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in">
-          <div className="w-full max-w-md bg-slate-900 rounded-3xl border border-emerald-500/40 shadow-2xl p-6 relative space-y-4">
+          <div className="w-full max-w-md bg-card rounded-3xl border border-success/40 shadow-2xl p-6 relative space-y-4">
             <button
               onClick={() => setRatingComplaint(null)}
-              className="absolute top-5 right-5 text-slate-400 hover:text-white p-1"
+              className="absolute top-5 right-5 text-fg-muted hover:text-fg p-1"
             >
               <X className="w-5 h-5" />
             </button>
 
-            <div className="flex items-center gap-2 text-emerald-400 font-bold text-sm">
+            <div className="flex items-center gap-2 text-success font-bold text-sm">
               <CheckCircle className="w-5 h-5" /> Confirm Resolution & Rate Service
             </div>
 
-            <p className="text-xs text-slate-300">
+            <p className="text-xs text-fg-secondary">
               The municipal team reported resolution for #{ratingComplaint.tracking_number}: "{ratingComplaint.title}". Please rate the quality of work.
             </p>
 
@@ -294,8 +294,8 @@ export const CitizenDashboard: React.FC = () => {
                     <Star
                       className={`w-7 h-7 ${
                         star <= starRating
-                          ? 'fill-amber-400 text-amber-400'
-                          : 'text-slate-600 hover:text-amber-300'
+                          ? 'fill-warning text-warning'
+                          : 'text-fg-muted hover:text-warning'
                       }`}
                     />
                   </button>
@@ -303,7 +303,7 @@ export const CitizenDashboard: React.FC = () => {
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-300 mb-1">
+                <label className="block font-semibold text-fg-secondary mb-1">
                   Citizen Comments & Feedback:
                 </label>
                 <textarea
@@ -311,13 +311,13 @@ export const CitizenDashboard: React.FC = () => {
                   value={ratingFeedback}
                   onChange={(e) => setRatingFeedback(e.target.value)}
                   placeholder="Share feedback on resolution speed, clean-up quality, and worker behavior..."
-                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white outline-none focus:border-emerald-400"
+                  className="w-full px-3 py-2 rounded-xl bg-page border border-line text-fg outline-none focus:border-success"
                 />
               </div>
 
               <button
                 type="submit"
-                className="w-full py-2.5 rounded-xl font-bold bg-emerald-500 text-slate-950 hover:bg-emerald-400 transition-all shadow-glow-emerald"
+                className="w-full py-2.5 rounded-xl font-bold bg-success text-primary-fg hover:bg-success/90 transition-all shadow-glow-emerald"
               >
                 Submit Rating & Close Complaint
               </button>

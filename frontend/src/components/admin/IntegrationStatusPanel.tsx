@@ -36,27 +36,27 @@ export const IntegrationStatusPanel: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="text-xs text-slate-400 flex items-center gap-2">
+      <div className="text-xs text-fg-muted flex items-center gap-2">
         <RefreshCw className="w-4 h-4 animate-spin" /> Loading integration status…
       </div>
     );
   }
   if (error || !data) {
     return (
-      <div className="p-4 rounded-2xl bg-rose-950/30 border border-rose-500/30 text-xs text-rose-300 flex items-center justify-between">
+      <div className="p-4 rounded-2xl bg-danger/15 border border-danger/30 text-xs text-danger flex items-center justify-between">
         <span className="flex items-center gap-2"><AlertTriangle className="w-4 h-4" /> {error}</span>
-        <button onClick={load} className="px-3 py-1 rounded-lg bg-slate-800 text-slate-200 font-bold">Retry</button>
+        <button onClick={load} className="px-3 py-1 rounded-lg bg-card-muted text-fg font-bold">Retry</button>
       </div>
     );
   }
 
   const badge = (info: IntegrationInfo) =>
     info.enabled && info.missing_settings.length === 0 ? (
-      <span className="px-2 py-0.5 rounded bg-emerald-950 text-emerald-400 border border-emerald-800 font-mono">ENABLED</span>
+      <span className="px-2 py-0.5 rounded bg-success/15 text-success border border-success/30 font-mono">ENABLED</span>
     ) : info.enabled ? (
-      <span className="px-2 py-0.5 rounded bg-amber-950 text-amber-400 border border-amber-800 font-mono">LIMITED</span>
+      <span className="px-2 py-0.5 rounded bg-warning/15 text-warning border border-warning/30 font-mono">LIMITED</span>
     ) : (
-      <span className="px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700 font-mono">DISABLED</span>
+      <span className="px-2 py-0.5 rounded bg-card-muted text-fg-secondary border border-line font-mono">DISABLED</span>
     );
 
   return (
@@ -65,14 +65,14 @@ export const IntegrationStatusPanel: React.FC = () => {
         const info = data[key];
         if (!info) return null;
         return (
-          <div key={key} className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-2">
+          <div key={key} className="p-4 rounded-2xl bg-page border border-line space-y-2">
             <div className="flex items-center justify-between">
-              <span className="font-bold text-slate-200">{LABELS[key]}</span>
+              <span className="font-bold text-fg">{LABELS[key]}</span>
               {badge(info)}
             </div>
-            {info.provider && <p className="text-slate-400">Provider: {info.provider}</p>}
+            {info.provider && <p className="text-fg-muted">Provider: {info.provider}</p>}
             {info.active_provider && (
-              <p className="text-slate-400">
+              <p className="text-fg-muted">
                 Active: {info.active_provider}
                 {info.requested_provider && info.requested_provider !== info.active_provider
                   ? ` (requested: ${info.requested_provider})`
@@ -80,9 +80,9 @@ export const IntegrationStatusPanel: React.FC = () => {
               </p>
             )}
             {info.missing_settings.length > 0 && (
-              <p className="text-amber-300">Missing in backend/.env: {info.missing_settings.join(', ')}</p>
+              <p className="text-warning">Missing in backend/.env: {info.missing_settings.join(', ')}</p>
             )}
-            {info.note && <p className="text-slate-500">{info.note}</p>}
+            {info.note && <p className="text-fg-muted">{info.note}</p>}
           </div>
         );
       })}

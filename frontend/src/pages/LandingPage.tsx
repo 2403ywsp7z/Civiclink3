@@ -29,23 +29,23 @@ export const LandingPage: React.FC = () => {
 
         <div className="relative z-10 max-w-5xl mx-auto text-center space-y-6">
           {/* Futuristic Platform Badge */}
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-slate-900/90 border border-cyan-500/40 backdrop-blur-xl shadow-glow-cyan">
-            <span className="w-2 h-2 rounded-full bg-cyan-400 animate-ping" />
-            <span className="text-xs font-bold uppercase tracking-widest text-cyan-300">
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-card/90 border border-primary/40 backdrop-blur-xl shadow-glow-cyan">
+            <span className="w-2 h-2 rounded-full bg-primary animate-ping" />
+            <span className="text-xs font-bold uppercase tracking-widest text-primary">
               Next-Gen Municipal Governance Operating System
             </span>
           </div>
 
           {/* Hero Headline */}
-          <h1 className="text-4xl sm:text-6xl lg:text-7xl font-black tracking-tight text-white leading-none">
+          <h1 className="text-4xl sm:text-6xl lg:text-7xl font-black tracking-tight text-fg leading-none">
             Unified Smart City &{' '}
-            <span className="bg-gradient-to-r from-cyan-400 via-sky-300 to-emerald-400 bg-clip-text text-transparent">
+            <span className="text-primary ">
               Citizen Governance
             </span>
           </h1>
 
           {/* Subtitle */}
-          <p className="max-w-3xl mx-auto text-sm sm:text-base lg:text-lg text-slate-300 font-medium leading-relaxed">
+          <p className="max-w-3xl mx-auto text-sm sm:text-base lg:text-lg text-fg-secondary font-medium leading-relaxed">
             Connecting Citizens, Elected Nagar Sevaks, Municipal Officers, Technical Engineers, and Contractors into one verifiable, GPS-telemetry-powered civic operating system.
           </p>
 
@@ -53,26 +53,26 @@ export const LandingPage: React.FC = () => {
           <div className="pt-4 flex flex-wrap items-center justify-center gap-4">
             <button
               onClick={handleStartReport}
-              className="px-8 py-4 rounded-2xl font-black text-sm text-slate-950 bg-gradient-to-r from-cyan-400 via-sky-300 to-emerald-400 hover:from-cyan-300 hover:to-emerald-300 shadow-glow-cyan flex items-center gap-2.5 transition-all transform hover:scale-105"
+              className="px-8 py-4 rounded-2xl font-black text-sm text-primary-fg bg-gradient-to-r from-primary via-info to-success hover:from-primary hover:to-success shadow-glow-cyan flex items-center gap-2.5 transition-all transform hover:scale-105"
             >
-              <Camera className="w-5 h-5 text-slate-950" />
+              <Camera className="w-5 h-5 text-fg" />
               Report Issue (Camera + GPS)
               <ArrowRight className="w-4 h-4" />
             </button>
 
             <button
               onClick={() => setCurrentTab('reels')}
-              className="px-7 py-4 rounded-2xl font-bold text-sm text-slate-200 bg-slate-900/90 hover:bg-slate-800 border border-cyan-500/30 backdrop-blur-xl shadow-xl flex items-center gap-2 transition-all hover:border-cyan-400"
+              className="px-7 py-4 rounded-2xl font-bold text-sm text-fg bg-card/90 hover:bg-card-muted border border-primary/30 backdrop-blur-xl shadow-xl flex items-center gap-2 transition-all hover:border-primary"
             >
-              <Video className="w-5 h-5 text-cyan-400" />
+              <Video className="w-5 h-5 text-primary" />
               Watch Development Reels
             </button>
 
             <button
               onClick={() => setCurrentTab('emergency')}
-              className="px-7 py-4 rounded-2xl font-bold text-sm text-rose-300 bg-rose-950/40 hover:bg-rose-950/70 border border-rose-500/40 backdrop-blur-xl shadow-lg flex items-center gap-2 transition-all"
+              className="px-7 py-4 rounded-2xl font-bold text-sm text-danger bg-danger/15 hover:bg-danger/15 border border-danger/40 backdrop-blur-xl shadow-lg flex items-center gap-2 transition-all"
             >
-              <PhoneCall className="w-5 h-5 text-rose-400 animate-pulse" />
+              <PhoneCall className="w-5 h-5 text-danger animate-pulse" />
               Emergency Contacts
             </button>
           </div>
@@ -82,10 +82,10 @@ export const LandingPage: React.FC = () => {
       {/* Feature Pillar Grid */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-12">
         <div className="text-center max-w-2xl mx-auto">
-          <h2 className="text-2xl sm:text-3xl font-black text-white">
+          <h2 className="text-2xl sm:text-3xl font-black text-fg">
             Core Civic Operating Capabilities
           </h2>
-          <p className="text-xs sm:text-sm text-slate-400 mt-2">
+          <p className="text-xs sm:text-sm text-fg-muted mt-2">
             Structured for zero data leakage, strict scope filtering, and instant field resolution.
           </p>
         </div>
@@ -94,18 +94,18 @@ export const LandingPage: React.FC = () => {
           {/* Card 1: Camera & Geolocation */}
           <div
             onClick={handleStartReport}
-            className="p-6 rounded-3xl bg-slate-900/80 border border-slate-800 hover:border-cyan-500/50 shadow-xl transition-all cursor-pointer group"
+            className="p-6 rounded-3xl bg-card/80 border border-line hover:border-primary/50 shadow-xl transition-all cursor-pointer group"
           >
-            <div className="w-12 h-12 rounded-2xl bg-cyan-500/20 text-cyan-400 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+            <div className="w-12 h-12 rounded-2xl bg-primary/15 text-primary flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
               <Camera className="w-6 h-6" />
             </div>
-            <h3 className="text-lg font-bold text-white group-hover:text-cyan-300 transition-colors">
+            <h3 className="text-lg font-bold text-fg group-hover:text-primary transition-colors">
               Live Camera & GPS Evidence
             </h3>
-            <p className="text-xs text-slate-400 mt-2 leading-relaxed">
+            <p className="text-xs text-fg-muted mt-2 leading-relaxed">
               Capture native camera photos and videos with real hardware telemetry. Automatic verification heuristics prevent duplicate or spoofed evidence.
             </p>
-            <div className="mt-4 flex items-center gap-1 text-xs font-bold text-cyan-400">
+            <div className="mt-4 flex items-center gap-1 text-xs font-bold text-primary">
               Report Civic Issue <ArrowRight className="w-3.5 h-3.5" />
             </div>
           </div>
@@ -113,18 +113,18 @@ export const LandingPage: React.FC = () => {
           {/* Card 2: Development Reels */}
           <div
             onClick={() => setCurrentTab('reels')}
-            className="p-6 rounded-3xl bg-slate-900/80 border border-slate-800 hover:border-cyan-500/50 shadow-xl transition-all cursor-pointer group"
+            className="p-6 rounded-3xl bg-card/80 border border-line hover:border-primary/50 shadow-xl transition-all cursor-pointer group"
           >
-            <div className="w-12 h-12 rounded-2xl bg-blue-500/20 text-blue-400 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+            <div className="w-12 h-12 rounded-2xl bg-info/15 text-info flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
               <Video className="w-6 h-6" />
             </div>
-            <h3 className="text-lg font-bold text-white group-hover:text-cyan-300 transition-colors">
+            <h3 className="text-lg font-bold text-fg group-hover:text-primary transition-colors">
               Development Reels
             </h3>
-            <p className="text-xs text-slate-400 mt-2 leading-relaxed">
+            <p className="text-xs text-fg-muted mt-2 leading-relaxed">
               Transparent vertical video updates showing real ground progress from Nagar Sevaks, road engineering teams, and community park renovations.
             </p>
-            <div className="mt-4 flex items-center gap-1 text-xs font-bold text-blue-400">
+            <div className="mt-4 flex items-center gap-1 text-xs font-bold text-info">
               Explore Reel Feed <ArrowRight className="w-3.5 h-3.5" />
             </div>
           </div>
@@ -132,18 +132,18 @@ export const LandingPage: React.FC = () => {
           {/* Card 3: Multi-Role Governance */}
           <div
             onClick={() => setCurrentTab('projects')}
-            className="p-6 rounded-3xl bg-slate-900/80 border border-slate-800 hover:border-cyan-500/50 shadow-xl transition-all cursor-pointer group"
+            className="p-6 rounded-3xl bg-card/80 border border-line hover:border-primary/50 shadow-xl transition-all cursor-pointer group"
           >
-            <div className="w-12 h-12 rounded-2xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+            <div className="w-12 h-12 rounded-2xl bg-success/15 text-success flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
               <Building2 className="w-6 h-6" />
             </div>
-            <h3 className="text-lg font-bold text-white group-hover:text-cyan-300 transition-colors">
+            <h3 className="text-lg font-bold text-fg group-hover:text-primary transition-colors">
               Infrastructure Tracking
             </h3>
-            <p className="text-xs text-slate-400 mt-2 leading-relaxed">
+            <p className="text-xs text-fg-muted mt-2 leading-relaxed">
               Track multi-crore public projects with budget transparency, milestone progress bars, assigned contractor reports, and engineering sign-offs.
             </p>
-            <div className="mt-4 flex items-center gap-1 text-xs font-bold text-emerald-400">
+            <div className="mt-4 flex items-center gap-1 text-xs font-bold text-success">
               View Public Projects <ArrowRight className="w-3.5 h-3.5" />
             </div>
           </div>
@@ -152,29 +152,29 @@ export const LandingPage: React.FC = () => {
 
       {/* Quick Services Strip */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-20">
-        <div className="p-8 rounded-3xl bg-gradient-to-r from-slate-900 via-cyan-950/30 to-slate-900 border border-cyan-500/20 shadow-2xl flex flex-wrap items-center justify-between gap-6">
+        <div className="p-8 rounded-3xl bg-gradient-to-r from-card via-primary/15 to-card border border-primary/20 shadow-2xl flex flex-wrap items-center justify-between gap-6">
           <div>
-            <h3 className="text-xl font-bold text-white">Transparent Municipal Public Services</h3>
-            <p className="text-xs text-slate-400 mt-1">
+            <h3 className="text-xl font-bold text-fg">Transparent Municipal Public Services</h3>
+            <p className="text-xs text-fg-muted mt-1">
               Direct access to cleaning schedules, transparent directory, emergency helplines, and ward statistics.
             </p>
           </div>
           <div className="flex items-center gap-3 flex-wrap">
             <button
               onClick={() => setCurrentTab('cleaning')}
-              className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 flex items-center gap-1.5"
+              className="px-4 py-2.5 rounded-xl bg-card-muted hover:bg-line text-xs font-bold text-fg flex items-center gap-1.5"
             >
-              <Calendar className="w-4 h-4 text-cyan-400" /> Cleaning Schedules
+              <Calendar className="w-4 h-4 text-primary" /> Cleaning Schedules
             </button>
             <button
               onClick={() => setCurrentTab('directory')}
-              className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 flex items-center gap-1.5"
+              className="px-4 py-2.5 rounded-xl bg-card-muted hover:bg-line text-xs font-bold text-fg flex items-center gap-1.5"
             >
-              <Compass className="w-4 h-4 text-emerald-400" /> Municipal Directory
+              <Compass className="w-4 h-4 text-success" /> Municipal Directory
             </button>
             <button
               onClick={() => setCurrentTab('emergency')}
-              className="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-bold text-white flex items-center gap-1.5 shadow-lg"
+              className="px-4 py-2.5 rounded-xl bg-danger hover:bg-danger/90 text-xs font-bold text-primary-fg flex items-center gap-1.5 shadow-lg"
             >
               <PhoneCall className="w-4 h-4" /> Emergency Contacts
             </button>

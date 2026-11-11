@@ -1,248 +1,198 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
+import { useTheme } from '../../context/ThemeContext';
+import { tokenColor } from '../../utils/theme';
 
 interface AntigravityBackgroundProps {
   interactive?: boolean;
+  /** Number of particles; capped at MAX_PARTICLES. */
   density?: number;
   className?: string;
 }
 
+const MAX_PARTICLES = 45;
+const MAX_LINES = 80;
+const FRAME_MS = 1000 / 30; // ~30 fps is plenty for a slow ambient drift
+
+/** Static fallback: used for reduced motion, no WebGL, or before the canvas starts. */
+const StaticBackdrop: React.FC<{ className: string }> = ({ className }) => (
+  <div aria-hidden="true" className={`pointer-events-none absolute inset-0 overflow-hidden bg-page ${className}`}>
+    <div className="absolute left-1/4 top-1/4 h-96 w-96 rounded-full bg-primary/10 blur-3xl" />
+    <div className="absolute bottom-1/4 right-1/4 h-96 w-96 rounded-full bg-info/10 blur-3xl" />
+  </div>
+);
+
+/**
+ * Decorative particle network for the landing page. Lightweight by design:
+ * few particles and lines, no antialiasing, 1x pixel ratio, ~30 fps, paused
+ * while the tab is hidden or the canvas is off-screen. Disabled entirely when
+ * the user prefers reduced motion. Colours come from the theme tokens.
+ */
 export const AntigravityBackground: React.FC<AntigravityBackgroundProps> = ({
   interactive = true,
-  density = 70,
+  density = 40,
   className = '',
 }) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
-  const [prefersReducedMotion, setPrefersReducedMotion] = useState<boolean>(false);
-  const [webGlSupported, setWebGlSupported] = useState<boolean>(true);
+  const { theme } = useTheme();
+  const [reducedMotion, setReducedMotion] = useState(
+    () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false,
+  );
+  const [webGlFailed, setWebGlFailed] = useState(false);
 
   useEffect(() => {
-    // Check reduced motion preference
-    const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-    setPrefersReducedMotion(mediaQuery.matches);
-
-    const handleChange = () => setPrefersReducedMotion(mediaQuery.matches);
-    mediaQuery.addEventListener('change', handleChange);
-    return () => mediaQuery.removeEventListener('change', handleChange);
+    const mq = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    if (!mq) return;
+    const onChange = () => setReducedMotion(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
   }, []);
 
   useEffect(() => {
-    if (prefersReducedMotion || !mountRef.current) return;
-
-    let scene: THREE.Scene;
-    let camera: THREE.PerspectiveCamera;
-    let renderer: THREE.WebGLRenderer;
-    let animationFrameId: number;
-
     const container = mountRef.current;
+    if (reducedMotion || !container) return;
+
+    const count = Math.min(Math.max(density, 10), MAX_PARTICLES);
     const width = container.clientWidth || window.innerWidth;
     const height = container.clientHeight || window.innerHeight;
 
+    let renderer: THREE.WebGLRenderer;
     try {
-      scene = new THREE.Scene();
-      camera = new THREE.PerspectiveCamera(60, width / height, 0.1, 1000);
-      camera.position.z = 85;
-
-      renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
-      renderer.setSize(width, height);
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-      container.appendChild(renderer.domElement);
-    } catch (e) {
-      setWebGlSupported(false);
+      renderer = new THREE.WebGLRenderer({ alpha: true, antialias: false, powerPreference: 'low-power' });
+    } catch {
+      setWebGlFailed(true);
       return;
     }
+    renderer.setPixelRatio(1);
+    renderer.setSize(width, height);
+    container.appendChild(renderer.domElement);
 
-    // --- Create 3D Civic Network Grid Nodes ---
-    const particleCount = density;
-    const geometry = new THREE.BufferGeometry();
-    const positions = new Float32Array(particleCount * 3);
-    const colors = new Float32Array(particleCount * 3);
-    const velocities: { x: number; y: number; z: number }[] = [];
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(60, width / height, 0.1, 1000);
+    camera.position.z = 85;
 
-    const cyanColor = new THREE.Color('#06b6d4');
-    const blueColor = new THREE.Color('#0284c7');
-    const emeraldColor = new THREE.Color('#10b981');
+    // Theme-aware colours (re-read when the theme changes: this effect depends on `theme`).
+    const palette = [tokenColor('primary'), tokenColor('info'), tokenColor('success')].map((c) => new THREE.Color(c));
+    const blending = theme === 'dark' ? THREE.AdditiveBlending : THREE.NormalBlending;
 
-    for (let i = 0; i < particleCount; i++) {
+    const positions = new Float32Array(count * 3);
+    const colors = new Float32Array(count * 3);
+    const velocities = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) {
       positions[i * 3] = (Math.random() - 0.5) * 160;
       positions[i * 3 + 1] = (Math.random() - 0.5) * 100;
       positions[i * 3 + 2] = (Math.random() - 0.5) * 60;
-
-      velocities.push({
-        x: (Math.random() - 0.5) * 0.12,
-        y: (Math.random() - 0.5) * 0.12,
-        z: (Math.random() - 0.5) * 0.08,
-      });
-
-      // Palette mix
-      const mixRatio = Math.random();
-      const nodeColor = mixRatio > 0.6 ? cyanColor : mixRatio > 0.3 ? blueColor : emeraldColor;
-      colors[i * 3] = nodeColor.r;
-      colors[i * 3 + 1] = nodeColor.g;
-      colors[i * 3 + 2] = nodeColor.b;
+      velocities[i * 3] = (Math.random() - 0.5) * 0.12;
+      velocities[i * 3 + 1] = (Math.random() - 0.5) * 0.12;
+      velocities[i * 3 + 2] = (Math.random() - 0.5) * 0.08;
+      const c = palette[i % palette.length];
+      colors.set([c.r, c.g, c.b], i * 3);
     }
-
+    const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
     geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-
-    // Particle sprite material
-    const particleMaterial = new THREE.PointsMaterial({
-      size: 2.4,
-      vertexColors: true,
-      transparent: true,
-      opacity: 0.85,
-      blending: THREE.AdditiveBlending,
+    const pointMaterial = new THREE.PointsMaterial({
+      size: 2.4, vertexColors: true, transparent: true, opacity: theme === 'dark' ? 0.85 : 0.6, blending,
     });
+    const points = new THREE.Points(geometry, pointMaterial);
+    scene.add(points);
 
-    const particles = new THREE.Points(geometry, particleMaterial);
-    scene.add(particles);
-
-    // Line connections material
-    const lineMaterial = new THREE.LineBasicMaterial({
-      color: 0x0891b2,
-      transparent: true,
-      opacity: 0.18,
-      blending: THREE.AdditiveBlending,
-    });
-
-    // Dynamic line geometry
-    const maxLines = 180;
-    const linePositions = new Float32Array(maxLines * 6);
+    const linePositions = new Float32Array(MAX_LINES * 6);
     const lineGeometry = new THREE.BufferGeometry();
     lineGeometry.setAttribute('position', new THREE.BufferAttribute(linePositions, 3));
+    const lineMaterial = new THREE.LineBasicMaterial({
+      color: palette[0], transparent: true, opacity: theme === 'dark' ? 0.18 : 0.25, blending,
+    });
     const lines = new THREE.LineSegments(lineGeometry, lineMaterial);
     scene.add(lines);
 
-    // Subtle 3D grid plane on bottom
-    const gridHelper = new THREE.GridHelper(200, 30, 0x06b6d4, 0x1e293b);
-    gridHelper.position.y = -35;
-    gridHelper.material.opacity = 0.2;
-    gridHelper.material.transparent = true;
-    scene.add(gridHelper);
-
-    // Interactive mouse parallax
-    let mouseX = 0;
-    let mouseY = 0;
-    let targetCameraX = 0;
-    let targetCameraY = 0;
-
-    const handleMouseMove = (event: MouseEvent) => {
-      if (!interactive) return;
-      mouseX = (event.clientX / window.innerWidth) * 2 - 1;
-      mouseY = -(event.clientY / window.innerHeight) * 2 + 1;
-      targetCameraX = mouseX * 12;
-      targetCameraY = mouseY * 8;
+    let targetX = 0;
+    let targetY = 0;
+    const onMouseMove = (e: MouseEvent) => {
+      targetX = ((e.clientX / window.innerWidth) * 2 - 1) * 12;
+      targetY = (-(e.clientY / window.innerHeight) * 2 + 1) * 8;
     };
+    if (interactive) window.addEventListener('mousemove', onMouseMove, { passive: true });
 
-    window.addEventListener('mousemove', handleMouseMove);
-
-    // Resize Handler
-    const handleResize = () => {
-      if (!container) return;
+    const onResize = () => {
       const w = container.clientWidth || window.innerWidth;
       const h = container.clientHeight || window.innerHeight;
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
     };
-    window.addEventListener('resize', handleResize);
+    window.addEventListener('resize', onResize);
 
-    // Animation Loop
-    let clock = new THREE.Clock();
-    const animate = () => {
-      animationFrameId = requestAnimationFrame(animate);
-      const delta = clock.getDelta();
-      const posArray = geometry.attributes.position.array as Float32Array;
+    // Run only while visible.
+    let onScreen = true;
+    const io = new IntersectionObserver(([entry]) => { onScreen = entry.isIntersecting; });
+    io.observe(container);
 
-      // Update node positions
-      for (let i = 0; i < particleCount; i++) {
-        posArray[i * 3] += velocities[i].x;
-        posArray[i * 3 + 1] += velocities[i].y;
-        posArray[i * 3 + 2] += velocities[i].z;
+    let frame = 0;
+    let last = 0;
+    const tick = (now: number) => {
+      frame = requestAnimationFrame(tick);
+      if (document.hidden || !onScreen || now - last < FRAME_MS) return;
+      last = now;
 
-        // Bounce within boundary box
-        if (Math.abs(posArray[i * 3]) > 80) velocities[i].x *= -1;
-        if (Math.abs(posArray[i * 3 + 1]) > 50) velocities[i].y *= -1;
-        if (Math.abs(posArray[i * 3 + 2]) > 30) velocities[i].z *= -1;
+      for (let i = 0; i < count * 3; i += 3) {
+        positions[i] += velocities[i];
+        positions[i + 1] += velocities[i + 1];
+        positions[i + 2] += velocities[i + 2];
+        if (Math.abs(positions[i]) > 80) velocities[i] *= -1;
+        if (Math.abs(positions[i + 1]) > 50) velocities[i + 1] *= -1;
+        if (Math.abs(positions[i + 2]) > 30) velocities[i + 2] *= -1;
       }
       geometry.attributes.position.needsUpdate = true;
 
-      // Calculate network node proximity lines
-      let lineIndex = 0;
-      const linePos = lineGeometry.attributes.position.array as Float32Array;
-
-      for (let i = 0; i < particleCount; i++) {
-        for (let j = i + 1; j < particleCount; j++) {
-          if (lineIndex >= maxLines) break;
-
-          const dx = posArray[i * 3] - posArray[j * 3];
-          const dy = posArray[i * 3 + 1] - posArray[j * 3 + 1];
-          const dz = posArray[i * 3 + 2] - posArray[j * 3 + 2];
-          const distSq = dx * dx + dy * dy + dz * dz;
-
-          if (distSq < 480) { // proximity threshold
-            linePos[lineIndex * 6] = posArray[i * 3];
-            linePos[lineIndex * 6 + 1] = posArray[i * 3 + 1];
-            linePos[lineIndex * 6 + 2] = posArray[i * 3 + 2];
-
-            linePos[lineIndex * 6 + 3] = posArray[j * 3];
-            linePos[lineIndex * 6 + 4] = posArray[j * 3 + 1];
-            linePos[lineIndex * 6 + 5] = posArray[j * 3 + 2];
-
-            lineIndex++;
+      let n = 0;
+      for (let i = 0; i < count && n < MAX_LINES; i++) {
+        for (let j = i + 1; j < count && n < MAX_LINES; j++) {
+          const dx = positions[i * 3] - positions[j * 3];
+          const dy = positions[i * 3 + 1] - positions[j * 3 + 1];
+          const dz = positions[i * 3 + 2] - positions[j * 3 + 2];
+          if (dx * dx + dy * dy + dz * dz < 480) {
+            linePositions.set([positions[i * 3], positions[i * 3 + 1], positions[i * 3 + 2],
+              positions[j * 3], positions[j * 3 + 1], positions[j * 3 + 2]], n * 6);
+            n++;
           }
         }
       }
-      lineGeometry.setDrawRange(0, lineIndex * 2);
+      lineGeometry.setDrawRange(0, n * 2);
       lineGeometry.attributes.position.needsUpdate = true;
 
-      // Smooth camera interpolation
-      camera.position.x += (targetCameraX - camera.position.x) * 0.04;
-      camera.position.y += (targetCameraY - camera.position.y) * 0.04;
+      camera.position.x += (targetX - camera.position.x) * 0.04;
+      camera.position.y += (targetY - camera.position.y) * 0.04;
       camera.lookAt(0, 0, 0);
-
-      // Slow rotation of civic grid
-      particles.rotation.y += 0.0008;
-      lines.rotation.y += 0.0008;
-      gridHelper.rotation.y += 0.0004;
-
+      points.rotation.y += 0.0012;
+      lines.rotation.y += 0.0012;
       renderer.render(scene, camera);
     };
-
-    animate();
+    frame = requestAnimationFrame(tick);
 
     return () => {
-      cancelAnimationFrame(animationFrameId);
-      window.removeEventListener('mousemove', handleMouseMove);
-      window.removeEventListener('resize', handleResize);
-      if (container && renderer.domElement) {
-        container.removeChild(renderer.domElement);
-      }
+      cancelAnimationFrame(frame);
+      io.disconnect();
+      window.removeEventListener('mousemove', onMouseMove);
+      window.removeEventListener('resize', onResize);
+      container.removeChild(renderer.domElement);
       geometry.dispose();
-      particleMaterial.dispose();
+      pointMaterial.dispose();
       lineGeometry.dispose();
       lineMaterial.dispose();
       renderer.dispose();
     };
-  }, [interactive, density, prefersReducedMotion]);
+  }, [interactive, density, reducedMotion, theme]);
 
-  // Reduced motion / Fallback 2D ambient gradient
-  if (prefersReducedMotion || !webGlSupported) {
-    return (
-      <div
-        className={`absolute inset-0 pointer-events-none overflow-hidden bg-gradient-to-b from-[#061826] via-[#090d16] to-[#040810] ${className}`}
-      >
-        <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-cyan-500/10 rounded-full blur-3xl" />
-        <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-blue-600/10 rounded-full blur-3xl" />
-      </div>
-    );
-  }
+  if (reducedMotion || webGlFailed) return <StaticBackdrop className={className} />;
 
   return (
     <div
       ref={mountRef}
-      className={`absolute inset-0 pointer-events-none overflow-hidden z-0 ${className}`}
-      style={{ opacity: 0.85 }}
+      aria-hidden="true"
+      className={`pointer-events-none absolute inset-0 z-0 overflow-hidden ${className}`}
     />
   );
 };
+
+export default AntigravityBackground;

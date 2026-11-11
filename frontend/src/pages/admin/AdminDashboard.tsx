@@ -98,23 +98,23 @@ export const AdminDashboard: React.FC = () => {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
       <LoadErrorBanner message={loadError} onRetry={() => fetchAdminData()} />
       {/* Header Banner */}
-      <div className="p-6 sm:p-8 rounded-3xl bg-gradient-to-r from-slate-900 via-rose-950/30 to-slate-900 border border-rose-500/30 shadow-2xl flex flex-wrap items-center justify-between gap-6">
+      <div className="p-6 sm:p-8 rounded-3xl bg-gradient-to-r from-card via-danger/15 to-card border border-danger/30 shadow-2xl flex flex-wrap items-center justify-between gap-6">
         <div>
-          <div className="flex items-center gap-2 text-xs font-bold text-rose-400 uppercase tracking-wider mb-1">
-            <span className="w-2 h-2 rounded-full bg-rose-400 animate-pulse" />
+          <div className="flex items-center gap-2 text-xs font-bold text-danger uppercase tracking-wider mb-1">
+            <span className="w-2 h-2 rounded-full bg-danger animate-pulse" />
             Executive Municipal Control Center • Administrator
           </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-white">
+          <h1 className="text-2xl sm:text-3xl font-black text-fg">
             Administrator: {user?.full_name}
           </h1>
-          <p className="text-xs sm:text-sm text-slate-300 mt-1">
+          <p className="text-xs sm:text-sm text-fg-secondary mt-1">
             Global municipal oversight, dynamic RBAC permission matrix, user role elevations, and forensic audit trails.
           </p>
         </div>
 
         <button
           onClick={fetchAdminData}
-          className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 flex items-center gap-2"
+          className="px-4 py-2.5 rounded-xl bg-card-muted hover:bg-line text-xs font-bold text-fg flex items-center gap-2"
         >
           <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} /> Refresh System
         </button>
@@ -131,18 +131,18 @@ export const AdminDashboard: React.FC = () => {
       {activeTab === 'USERS' && (
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <h3 className="text-lg font-bold text-white">
+            <h3 className="text-lg font-bold text-fg">
               Municipal Personnel & Citizen Directory ({usersList.length})
             </h3>
-            <span className="text-xs text-slate-400">
+            <span className="text-xs text-fg-muted">
               Admin can assign Nagar Sevak to Ward, Officer to Department, Contractor to Org.
             </span>
           </div>
 
-          <div className="rounded-3xl bg-slate-900/90 border border-slate-800 overflow-hidden shadow-xl">
+          <div className="rounded-3xl bg-card/90 border border-line overflow-hidden shadow-xl">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-slate-950 text-slate-400 uppercase text-[10px] tracking-wider border-b border-slate-800">
+                <thead className="bg-page text-fg-muted uppercase text-[10px] tracking-wider border-b border-line">
                   <tr>
                     <th className="p-4">Name & Email</th>
                     <th className="p-4">Current Role</th>
@@ -152,33 +152,33 @@ export const AdminDashboard: React.FC = () => {
                     <th className="p-4 text-right">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800/60">
+                <tbody className="divide-y divide-line/60">
                   {usersList.map((u) => (
-                    <tr key={u.id} className="hover:bg-slate-800/40 transition-colors">
+                    <tr key={u.id} className="hover:bg-card-muted/40 transition-colors">
                       <td className="p-4">
-                        <div className="font-bold text-white">{u.full_name}</div>
-                        <div className="text-[11px] text-slate-400 font-mono">{u.email}</div>
+                        <div className="font-bold text-fg">{u.full_name}</div>
+                        <div className="text-[11px] text-fg-muted font-mono">{u.email}</div>
                       </td>
                       <td className="p-4">
                         <StatusBadge status={u.role} type="role" size="sm" />
                       </td>
                       <td className="p-4">
                         {u.ward_number ? (
-                          <span className="font-bold text-cyan-400">Ward #{u.ward_number}</span>
+                          <span className="font-bold text-primary">Ward #{u.ward_number}</span>
                         ) : (
-                          <span className="text-slate-500">Global / None</span>
+                          <span className="text-fg-muted">Global / None</span>
                         )}
                       </td>
-                      <td className="p-4 text-slate-300">
+                      <td className="p-4 text-fg-secondary">
                         {u.department_name || u.organization_name || u.designation || '—'}
                       </td>
                       <td className="p-4">
                         {u.is_active ? (
-                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-300">
+                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-success/15 text-success">
                             Active
                           </span>
                         ) : (
-                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-700 text-slate-300">
+                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-line text-fg-secondary">
                             Inactive
                           </span>
                         )}
@@ -186,7 +186,7 @@ export const AdminDashboard: React.FC = () => {
                       <td className="p-4 text-right">
                         <button
                           onClick={() => handleOpenEditUser(u)}
-                          className="px-3 py-1.5 rounded-lg font-bold text-xs bg-slate-800 hover:bg-cyan-500 hover:text-slate-950 text-slate-300 border border-slate-700 transition-all"
+                          className="px-3 py-1.5 rounded-lg font-bold text-xs bg-card-muted hover:bg-primary-hover hover:text-fg text-fg-secondary border border-line transition-all"
                         >
                           Modify Scope
                         </button>
@@ -213,20 +213,20 @@ export const AdminDashboard: React.FC = () => {
       {/* View: Map */}
       {activeTab === 'MAP' && (
         <div className="space-y-4">
-          <h3 className="text-lg font-bold text-white">Citywide Ward Map</h3>
+          <h3 className="text-lg font-bold text-fg">Citywide Ward Map</h3>
           <LiveCivicMap />
         </div>
       )}
 
       {/* View: Settings & Service Adapters */}
       {activeTab === 'SETTINGS' && (
-        <div className="p-6 rounded-3xl bg-slate-900/90 border border-slate-800 space-y-6">
-          <h3 className="text-lg font-bold text-white flex items-center gap-2">
-            <Settings className="w-5 h-5 text-cyan-400" />
+        <div className="p-6 rounded-3xl bg-card/90 border border-line space-y-6">
+          <h3 className="text-lg font-bold text-fg flex items-center gap-2">
+            <Settings className="w-5 h-5 text-primary" />
             External Integrations
           </h3>
 
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-fg-muted">
             Live status from the backend configuration (secrets are never shown).
           </p>
           <IntegrationStatusPanel />
@@ -236,24 +236,24 @@ export const AdminDashboard: React.FC = () => {
       {/* Edit User Modal */}
       {editingUser && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in">
-          <div className="w-full max-w-md bg-slate-900 rounded-3xl border border-cyan-500/40 shadow-2xl p-6 relative space-y-4">
+          <div className="w-full max-w-md bg-card rounded-3xl border border-primary/40 shadow-2xl p-6 relative space-y-4">
             <button
               onClick={() => setEditingUser(null)}
-              className="absolute top-5 right-5 text-slate-400 hover:text-white p-1"
+              className="absolute top-5 right-5 text-fg-muted hover:text-fg p-1"
             >
               <X className="w-5 h-5" />
             </button>
 
-            <h3 className="text-lg font-bold text-white">Modify User Scope & Role</h3>
-            <p className="text-xs text-slate-400">{editingUser.full_name} ({editingUser.email})</p>
+            <h3 className="text-lg font-bold text-fg">Modify User Scope & Role</h3>
+            <p className="text-xs text-fg-muted">{editingUser.full_name} ({editingUser.email})</p>
 
             <form onSubmit={handleSaveUserAssignment} className="space-y-3 text-xs">
               <div>
-                <label className="block text-slate-300 mb-1 font-semibold">Assign Role:</label>
+                <label className="block text-fg-secondary mb-1 font-semibold">Assign Role:</label>
                 <select
                   value={newRole}
                   onChange={(e) => setNewRole(e.target.value as Role)}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white outline-none focus:border-cyan-400"
+                  className="w-full px-3 py-2 rounded-xl bg-page border border-line text-fg outline-none focus:border-primary"
                 >
                   <option value="CITIZEN">CITIZEN</option>
                   <option value="NAGAR_SEVAK">NAGAR SEVAK (Elected Representative)</option>
@@ -265,11 +265,11 @@ export const AdminDashboard: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-slate-300 mb-1 font-semibold">Assigned Ward:</label>
+                <label className="block text-fg-secondary mb-1 font-semibold">Assigned Ward:</label>
                 <select
                   value={newWardId}
                   onChange={(e) => setNewWardId(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white outline-none focus:border-cyan-400"
+                  className="w-full px-3 py-2 rounded-xl bg-page border border-line text-fg outline-none focus:border-primary"
                 >
                   <option value="">None / Citywide Scope</option>
                   {wards.map((w) => (
@@ -281,11 +281,11 @@ export const AdminDashboard: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-slate-300 mb-1 font-semibold">Assigned Department:</label>
+                <label className="block text-fg-secondary mb-1 font-semibold">Assigned Department:</label>
                 <select
                   value={newDeptId}
                   onChange={(e) => setNewDeptId(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white outline-none focus:border-cyan-400"
+                  className="w-full px-3 py-2 rounded-xl bg-page border border-line text-fg outline-none focus:border-primary"
                 >
                   <option value="">None</option>
                   {departments.map((d) => (
@@ -297,13 +297,13 @@ export const AdminDashboard: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-slate-300 mb-1 font-semibold">Designation / Title:</label>
+                <label className="block text-fg-secondary mb-1 font-semibold">Designation / Title:</label>
                 <input
                   type="text"
                   placeholder="e.g. Zonal Sanitation Officer"
                   value={newDesig}
                   onChange={(e) => setNewDesig(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white outline-none focus:border-cyan-400"
+                  className="w-full px-3 py-2 rounded-xl bg-page border border-line text-fg outline-none focus:border-primary"
                 />
               </div>
 
@@ -311,13 +311,13 @@ export const AdminDashboard: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setEditingUser(null)}
-                  className="px-4 py-2 rounded-xl bg-slate-800 text-slate-300"
+                  className="px-4 py-2 rounded-xl bg-card-muted text-fg-secondary"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl font-bold bg-cyan-500 text-slate-950 hover:bg-cyan-400 shadow-glow-cyan"
+                  className="px-5 py-2 rounded-xl font-bold bg-primary text-primary-fg hover:bg-primary-hover shadow-glow-cyan"
                 >
                   Save Role & Scope
                 </button>

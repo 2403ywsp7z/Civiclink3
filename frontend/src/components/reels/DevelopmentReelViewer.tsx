@@ -8,6 +8,7 @@ import {
   Play, Pause, Volume2, VolumeX, Upload, Sparkles,
   MapPin, Building2, Send, X, Flame, Clock, Filter
 } from 'lucide-react';
+import { LoadErrorBanner } from '../common/LoadErrorBanner';
 
 interface DevelopmentReelViewerProps {
   initialWardId?: string;
@@ -28,6 +29,7 @@ export const DevelopmentReelViewer: React.FC<DevelopmentReelViewerProps> = ({
   const [isPlaying, setIsPlaying] = useState<boolean>(true);
   const [isMuted, setIsMuted] = useState<boolean>(true);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   // Comments Sheet State
   const [showComments, setShowComments] = useState<boolean>(false);
@@ -39,6 +41,7 @@ export const DevelopmentReelViewer: React.FC<DevelopmentReelViewerProps> = ({
 
   const fetchReels = async () => {
     setIsLoading(true);
+    setLoadError(null);
     try {
       const data = await api.getReels({
         ward_id: filterWard || undefined,
@@ -49,7 +52,8 @@ export const DevelopmentReelViewer: React.FC<DevelopmentReelViewerProps> = ({
         setCurrentIndex(0);
       }
     } catch (e) {
-      // ignore
+      setReels([]);
+      setLoadError(e instanceof Error ? e.message : 'Unknown error');
     } finally {
       setIsLoading(false);
     }
@@ -158,22 +162,22 @@ export const DevelopmentReelViewer: React.FC<DevelopmentReelViewerProps> = ({
       {/* Header and Filter Controls */}
       <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
         <div>
-          <h2 className="text-xl sm:text-2xl font-black text-white flex items-center gap-2">
-            <Sparkles className="w-6 h-6 text-cyan-400" />
+          <h2 className="text-xl sm:text-2xl font-black text-fg flex items-center gap-2">
+            <Sparkles className="w-6 h-6 text-primary" />
             Civic Development Reels
           </h2>
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-fg-muted">
             Ground-level progress updates submitted by ward officials and citizens.
           </p>
         </div>
 
         <div className="flex items-center gap-2">
           {/* Sort Filter */}
-          <div className="flex items-center rounded-xl bg-slate-900 border border-slate-800 p-1">
+          <div className="flex items-center rounded-xl bg-card border border-line p-1">
             <button
               onClick={() => setSortBy('latest')}
               className={`px-3 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1 ${
-                sortBy === 'latest' ? 'bg-cyan-500 text-slate-950 shadow-sm' : 'text-slate-400 hover:text-white'
+                sortBy === 'latest' ? 'bg-primary text-primary-fg shadow-sm' : 'text-fg-muted hover:text-primary-fg'
               }`}
             >
               <Clock className="w-3 h-3" /> Latest
@@ -181,7 +185,7 @@ export const DevelopmentReelViewer: React.FC<DevelopmentReelViewerProps> = ({
             <button
               onClick={() => setSortBy('trending')}
               className={`px-3 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1 ${
-                sortBy === 'trending' ? 'bg-cyan-500 text-slate-950 shadow-sm' : 'text-slate-400 hover:text-white'
+                sortBy === 'trending' ? 'bg-primary text-primary-fg shadow-sm' : 'text-fg-muted hover:text-primary-fg'
               }`}
             >
               <Flame className="w-3 h-3" /> Trending
@@ -192,7 +196,7 @@ export const DevelopmentReelViewer: React.FC<DevelopmentReelViewerProps> = ({
           {hasRole(['NAGAR_SEVAK', 'ADMIN', 'OFFICER']) && onOpenUpload && (
             <button
               onClick={onOpenUpload}
-              className="px-3.5 py-1.5 rounded-xl font-bold text-xs bg-gradient-to-r from-cyan-400 to-emerald-400 text-slate-950 shadow-glow-cyan flex items-center gap-1.5 hover:from-cyan-300"
+              className="px-3.5 py-1.5 rounded-xl font-bold text-xs bg-gradient-to-r from-primary to-success text-primary-fg shadow-glow-cyan flex items-center gap-1.5 hover:from-primary"
             >
               <Upload className="w-3.5 h-3.5" /> Post Reel
             </button>
@@ -200,12 +204,13 @@ export const DevelopmentReelViewer: React.FC<DevelopmentReelViewerProps> = ({
         </div>
       </div>
 
+      <LoadErrorBanner message={loadError} onRetry={fetchReels} />
       {isLoading ? (
-        <div className="h-96 flex items-center justify-center text-xs text-cyan-400">
+        <div className="h-96 flex items-center justify-center text-xs text-primary">
           Loading Development Reels...
         </div>
       ) : reels.length === 0 ? (
-        <div className="p-12 text-center rounded-3xl bg-slate-900/80 border border-slate-800 text-slate-400 text-sm">
+        <div className="p-12 text-center rounded-3xl bg-card/80 border border-line text-fg-muted text-sm">
           No development reels available for this filter.
         </div>
       ) : (
@@ -213,7 +218,7 @@ export const DevelopmentReelViewer: React.FC<DevelopmentReelViewerProps> = ({
           
           {/* Main Reel Viewport (Mobile Vertical Phone Aspect) */}
           <div className="md:col-span-8 lg:col-span-7 mx-auto w-full max-w-sm">
-            <div className="relative rounded-3xl overflow-hidden bg-black border-2 border-cyan-500/30 shadow-2xl aspect-[9/16]">
+            <div className="relative rounded-3xl overflow-hidden bg-black border-2 border-primary/30 shadow-2xl aspect-[9/16]">
               {/* Video Element */}
               <video
                 ref={videoRef}
@@ -233,8 +238,8 @@ export const DevelopmentReelViewer: React.FC<DevelopmentReelViewerProps> = ({
                   onClick={() => setIsPlaying(true)}
                   className="absolute inset-0 bg-black/40 flex items-center justify-center cursor-pointer"
                 >
-                  <div className="w-16 h-16 rounded-full bg-cyan-500/80 text-slate-950 flex items-center justify-center pl-1 shadow-glow-cyan animate-pulse">
-                    <Play className="w-8 h-8 fill-slate-950" />
+                  <div className="w-16 h-16 rounded-full bg-primary/15 text-fg flex items-center justify-center pl-1 shadow-glow-cyan animate-pulse">
+                    <Play className="w-8 h-8 fill-fg-muted" />
                   </div>
                 </div>
               )}
@@ -242,16 +247,16 @@ export const DevelopmentReelViewer: React.FC<DevelopmentReelViewerProps> = ({
               {/* Sound Toggle Button */}
               <button
                 onClick={() => setIsMuted(!isMuted)}
-                className="absolute top-4 left-4 p-2 rounded-full bg-slate-950/60 text-white backdrop-blur-md hover:bg-slate-900 border border-slate-700/60 z-20"
+                className="absolute top-4 left-4 p-2 rounded-full bg-page/60 text-fg backdrop-blur-md hover:bg-card border border-line/60 z-20"
                 aria-label="Toggle Sound"
               >
-                {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4 text-cyan-400" />}
+                {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4 text-primary" />}
               </button>
 
               {/* Shown only when an administrator has marked the reel as officially verified */}
               {currentReel.is_official_verified && (
-                <div className="absolute top-4 right-4 bg-emerald-950/80 backdrop-blur-md border border-emerald-500/40 text-emerald-300 text-[10px] font-bold px-2.5 py-1 rounded-full flex items-center gap-1 z-20 shadow-md">
-                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+                <div className="absolute top-4 right-4 bg-success/15 backdrop-blur-md border border-success/40 text-success text-[10px] font-bold px-2.5 py-1 rounded-full flex items-center gap-1 z-20 shadow-md">
+                  <ShieldCheck className="w-3.5 h-3.5 text-success" />
                   Marked official by admin
                 </div>
               )}
@@ -265,12 +270,12 @@ export const DevelopmentReelViewer: React.FC<DevelopmentReelViewerProps> = ({
                 >
                   <div className={`w-11 h-11 rounded-full flex items-center justify-center backdrop-blur-md border transition-all ${
                     currentReel.is_liked_by_me
-                      ? 'bg-rose-600 border-rose-400 text-white shadow-lg scale-110'
-                      : 'bg-slate-900/70 border-slate-700 text-white group-hover:bg-slate-800'
+                      ? 'bg-danger border-danger text-primary-fg shadow-lg scale-110'
+                      : 'bg-card/70 border-line text-fg group-hover:bg-card-muted'
                   }`}>
                     <Heart className={`w-5 h-5 ${currentReel.is_liked_by_me ? 'fill-white' : ''}`} />
                   </div>
-                  <span className="text-[11px] font-bold text-white shadow-sm">
+                  <span className="text-[11px] font-bold text-fg shadow-sm">
                     {currentReel.likes_count}
                   </span>
                 </button>
@@ -280,10 +285,10 @@ export const DevelopmentReelViewer: React.FC<DevelopmentReelViewerProps> = ({
                   onClick={handleOpenComments}
                   className="flex flex-col items-center gap-1 group"
                 >
-                  <div className="w-11 h-11 rounded-full bg-slate-900/70 border border-slate-700 flex items-center justify-center text-white group-hover:bg-slate-800 backdrop-blur-md transition-all">
+                  <div className="w-11 h-11 rounded-full bg-card/70 border border-line flex items-center justify-center text-fg group-hover:bg-card-muted backdrop-blur-md transition-all">
                     <MessageCircle className="w-5 h-5" />
                   </div>
-                  <span className="text-[11px] font-bold text-white shadow-sm">
+                  <span className="text-[11px] font-bold text-fg shadow-sm">
                     {currentReel.comments_count}
                   </span>
                 </button>
@@ -293,37 +298,37 @@ export const DevelopmentReelViewer: React.FC<DevelopmentReelViewerProps> = ({
                   onClick={handleShare}
                   className="flex flex-col items-center gap-1 group"
                 >
-                  <div className="w-11 h-11 rounded-full bg-slate-900/70 border border-slate-700 flex items-center justify-center text-white group-hover:bg-slate-800 backdrop-blur-md transition-all">
+                  <div className="w-11 h-11 rounded-full bg-card/70 border border-line flex items-center justify-center text-fg group-hover:bg-card-muted backdrop-blur-md transition-all">
                     <Share2 className="w-5 h-5" />
                   </div>
-                  <span className="text-[10px] font-bold text-white shadow-sm">Share</span>
+                  <span className="text-[10px] font-bold text-fg shadow-sm">Share</span>
                 </button>
               </div>
 
               {/* Bottom Gradient & Info Overlay */}
-              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950 via-slate-950/80 to-transparent p-5 pt-12 z-10">
+              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-page via-page/80 to-transparent p-5 pt-12 z-10">
                 <div className="flex items-center gap-2 mb-1.5">
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 flex items-center gap-1">
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-primary/15 text-primary border border-primary/30 flex items-center gap-1">
                     <MapPin className="w-3 h-3" /> {currentReel.ward_number ? `Ward #${currentReel.ward_number}` : 'Ward not assigned'}
                   </span>
                   {currentReel.project_title && (
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-800 text-slate-300 line-clamp-1">
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-card-muted text-fg-secondary line-clamp-1">
                       {currentReel.project_title}
                     </span>
                   )}
                 </div>
 
-                <h3 className="text-sm font-black text-white leading-snug line-clamp-2">
+                <h3 className="text-sm font-black text-fg leading-snug line-clamp-2">
                   {currentReel.title}
                 </h3>
 
                 {currentReel.description && (
-                  <p className="text-xs text-slate-300 mt-1 line-clamp-2">
+                  <p className="text-xs text-fg-secondary mt-1 line-clamp-2">
                     {currentReel.description}
                   </p>
                 )}
 
-                <div className="flex items-center justify-between text-[10px] text-slate-400 mt-2">
+                <div className="flex items-center justify-between text-[10px] text-fg-muted mt-2">
                   <span>Author: {currentReel.author_name || 'Data unavailable'}</span>
                   <span>{(currentReel.views_count ?? 0).toLocaleString()} Views</span>
                 </div>
@@ -335,17 +340,17 @@ export const DevelopmentReelViewer: React.FC<DevelopmentReelViewerProps> = ({
               <button
                 onClick={prevReel}
                 disabled={currentIndex === 0}
-                className="px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-300 disabled:opacity-40 border border-slate-700 transition-all"
+                className="px-4 py-2 rounded-xl text-xs font-bold bg-card-muted hover:bg-line text-fg-secondary disabled:opacity-40 border border-line transition-all"
               >
                 ← Previous Reel
               </button>
-              <span className="text-xs text-slate-400 font-mono">
+              <span className="text-xs text-fg-muted font-mono">
                 {currentIndex + 1} of {reels.length}
               </span>
               <button
                 onClick={nextReel}
                 disabled={currentIndex === reels.length - 1}
-                className="px-4 py-2 rounded-xl text-xs font-bold bg-cyan-500 text-slate-950 hover:bg-cyan-400 disabled:opacity-40 shadow-glow-cyan transition-all"
+                className="px-4 py-2 rounded-xl text-xs font-bold bg-primary text-primary-fg hover:bg-primary-hover disabled:opacity-40 shadow-glow-cyan transition-all"
               >
                 Next Reel →
               </button>
@@ -354,7 +359,7 @@ export const DevelopmentReelViewer: React.FC<DevelopmentReelViewerProps> = ({
 
           {/* Reel List / Playlist Sidebar */}
           <div className="md:col-span-4 lg:col-span-5 space-y-3">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-fg-muted mb-2">
               Ward Development Feed
             </h4>
             <div className="space-y-2 max-h-[560px] overflow-y-auto pr-1">
@@ -366,15 +371,15 @@ export const DevelopmentReelViewer: React.FC<DevelopmentReelViewerProps> = ({
                     onClick={() => setCurrentIndex(idx)}
                     className={`flex items-center gap-3 p-3 rounded-2xl border cursor-pointer transition-all ${
                       isActive
-                        ? 'bg-cyan-950/40 border-cyan-500/50 shadow-md ring-1 ring-cyan-500/30'
-                        : 'bg-slate-900/60 border-slate-800 hover:bg-slate-800/60'
+                        ? 'bg-primary/15 border-primary/50 shadow-md ring-1 ring-primary/30'
+                        : 'bg-card/60 border-line hover:bg-card-muted/60'
                     }`}
                   >
-                    <div className="w-16 h-20 rounded-xl overflow-hidden bg-slate-950 shrink-0 relative border border-slate-700">
+                    <div className="w-16 h-20 rounded-xl overflow-hidden bg-page shrink-0 relative border border-line">
                       {r.thumbnail_url ? (
                         <img src={r.thumbnail_url} alt={r.title} className="w-full h-full object-cover" />
                       ) : (
-                        <div className="w-full h-full flex items-center justify-center bg-slate-900 text-cyan-400">
+                        <div className="w-full h-full flex items-center justify-center bg-card text-primary">
                           <Play className="w-4 h-4" />
                         </div>
                       )}
@@ -384,13 +389,13 @@ export const DevelopmentReelViewer: React.FC<DevelopmentReelViewerProps> = ({
                     </div>
 
                     <div className="flex-1 min-w-0">
-                      <span className="text-[10px] font-bold text-cyan-400 block">
+                      <span className="text-[10px] font-bold text-primary block">
                         {r.ward_number ? `Ward #${r.ward_number}` : 'Ward not assigned'}
                       </span>
-                      <h5 className={`text-xs font-bold line-clamp-2 ${isActive ? 'text-white' : 'text-slate-300'}`}>
+                      <h5 className={`text-xs font-bold line-clamp-2 ${isActive ? 'text-fg' : 'text-fg-secondary'}`}>
                         {r.title}
                       </h5>
-                      <div className="flex items-center gap-3 text-[10px] text-slate-400 mt-1">
+                      <div className="flex items-center gap-3 text-[10px] text-fg-muted mt-1">
                         <span>❤️ {r.likes_count}</span>
                         <span>💬 {r.comments_count}</span>
                         <span>👁️ {r.views_count}</span>
@@ -408,55 +413,55 @@ export const DevelopmentReelViewer: React.FC<DevelopmentReelViewerProps> = ({
       {/* Comments Drawer / Modal */}
       {showComments && currentReel && (
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in">
-          <div className="w-full max-w-lg bg-slate-900 rounded-t-3xl sm:rounded-3xl border border-cyan-500/30 shadow-2xl p-5 max-h-[85vh] flex flex-col">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-              <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                <MessageCircle className="w-4 h-4 text-cyan-400" />
+          <div className="w-full max-w-lg bg-card rounded-t-3xl sm:rounded-3xl border border-primary/30 shadow-2xl p-5 max-h-[85vh] flex flex-col">
+            <div className="flex items-center justify-between pb-3 border-b border-line">
+              <h3 className="text-sm font-bold text-fg flex items-center gap-2">
+                <MessageCircle className="w-4 h-4 text-primary" />
                 Citizen Comments ({comments.length})
               </h3>
               <button
                 onClick={() => setShowComments(false)}
-                className="text-slate-400 hover:text-white p-1"
+                className="text-fg-muted hover:text-fg p-1"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             {/* Comment List */}
-            <div className="flex-1 overflow-y-auto divide-y divide-slate-800/60 my-3 pr-1 space-y-3">
+            <div className="flex-1 overflow-y-auto divide-y divide-line/60 my-3 pr-1 space-y-3">
               {comments.length === 0 ? (
-                <div className="py-12 text-center text-xs text-slate-500">
+                <div className="py-12 text-center text-xs text-fg-muted">
                   No comments yet. Be the first to encourage your ward team!
                 </div>
               ) : (
                 comments.map((c) => (
                   <div key={c.id} className="pt-2 text-xs">
                     <div className="flex items-center justify-between">
-                      <span className="font-bold text-cyan-300">{c.user_name}</span>
-                      <span className="text-[10px] text-slate-500">
+                      <span className="font-bold text-primary">{c.user_name}</span>
+                      <span className="text-[10px] text-fg-muted">
                         {new Date(c.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                       </span>
                     </div>
-                    <p className="text-slate-300 mt-1">{c.comment}</p>
+                    <p className="text-fg-secondary mt-1">{c.comment}</p>
                   </div>
                 ))
               )}
             </div>
 
             {/* Post Comment Input */}
-            <form onSubmit={handlePostComment} className="pt-2 border-t border-slate-800 flex items-center gap-2">
+            <form onSubmit={handlePostComment} className="pt-2 border-t border-line flex items-center gap-2">
               <input
                 type="text"
                 value={newComment}
                 onChange={(e) => setNewComment(e.target.value)}
                 placeholder={isAuthenticated ? "Add your civic comment..." : "Sign in to post a comment"}
                 disabled={!isAuthenticated || isPostingComment}
-                className="flex-1 px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs outline-none focus:border-cyan-400"
+                className="flex-1 px-4 py-2.5 rounded-xl bg-page border border-line text-fg text-xs outline-none focus:border-primary"
               />
               <button
                 type="submit"
                 disabled={!isAuthenticated || !newComment.trim() || isPostingComment}
-                className="px-4 py-2.5 rounded-xl bg-cyan-500 text-slate-950 font-bold text-xs disabled:opacity-40 hover:bg-cyan-400 transition-all flex items-center gap-1"
+                className="px-4 py-2.5 rounded-xl bg-primary text-primary-fg font-bold text-xs disabled:opacity-40 hover:bg-primary-hover transition-all flex items-center gap-1"
               >
                 <Send className="w-3.5 h-3.5" />
               </button>

@@ -7,6 +7,7 @@ import { api } from '../../services/api';
 import { Ward, ComplaintCategory, ComplaintPriority } from '../../types';
 import { wardLabel } from '../../utils/display';
 import confetti from 'canvas-confetti';
+import { prefersReducedMotion, tokenColor } from '../../utils/theme';
 import {
   Camera, Video, Upload, MapPin, Sparkles,
   AlertCircle, RefreshCw, ShieldCheck, StopCircle, ArrowRight
@@ -197,12 +198,15 @@ export const ComplaintForm: React.FC<ComplaintFormProps> = ({ onSuccess, onCance
         evidence_items: evidenceItems,
       });
 
-      confetti({
-        particleCount: 80,
-        spread: 60,
-        origin: { y: 0.6 },
-        colors: ['#06b6d4', '#10b981', '#0284c7'],
-      });
+      if (!prefersReducedMotion()) {
+        confetti({
+          particleCount: 80,
+          spread: 60,
+          origin: { y: 0.6 },
+          colors: [tokenColor('primary'), tokenColor('success'), tokenColor('info')],
+          disableForReducedMotion: true,
+        });
+      }
 
       showToast(
         'success',
@@ -221,26 +225,26 @@ export const ComplaintForm: React.FC<ComplaintFormProps> = ({ onSuccess, onCance
   };
 
   return (
-    <div className="max-w-4xl mx-auto p-6 sm:p-8 rounded-3xl bg-slate-900/90 border border-cyan-500/30 shadow-2xl backdrop-blur-2xl">
+    <div className="max-w-4xl mx-auto p-6 sm:p-8 rounded-3xl bg-card/90 border border-primary/30 shadow-2xl backdrop-blur-2xl">
       {/* Header */}
-      <div className="flex items-center justify-between pb-6 border-b border-slate-800">
+      <div className="flex items-center justify-between pb-6 border-b border-line">
         <div>
           <div className="flex items-center gap-2">
-            <span className="p-2 rounded-xl bg-cyan-500/20 text-cyan-400 border border-cyan-500/30">
+            <span className="p-2 rounded-xl bg-primary/15 text-primary border border-primary/30">
               <Camera className="w-5 h-5" />
             </span>
-            <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
+            <h2 className="text-xl sm:text-2xl font-bold text-fg tracking-tight">
               Report Civic Issue
             </h2>
           </div>
-          <p className="text-xs text-slate-400 mt-1">
+          <p className="text-xs text-fg-muted mt-1">
             Attach photo/video evidence and the issue location (device GPS or a typed address).
           </p>
         </div>
         {onCancel && (
           <button
             onClick={onCancel}
-            className="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white bg-slate-800 hover:bg-slate-700"
+            className="px-3 py-1.5 rounded-lg text-xs font-semibold text-fg-muted hover:text-fg bg-card-muted hover:bg-line"
           >
             Cancel
           </button>
@@ -251,7 +255,7 @@ export const ComplaintForm: React.FC<ComplaintFormProps> = ({ onSuccess, onCance
         
         {/* Category Picker Grid */}
         <div>
-          <label className="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">
+          <label className="block text-xs font-bold uppercase tracking-wider text-fg-secondary mb-2">
             1. Select Category *
           </label>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
@@ -264,8 +268,8 @@ export const ComplaintForm: React.FC<ComplaintFormProps> = ({ onSuccess, onCance
                   onClick={() => setCategory(cat.value)}
                   className={`flex items-center gap-2.5 p-3 rounded-xl border text-left transition-all ${
                     isSelected
-                      ? 'bg-cyan-500/20 border-cyan-400 text-cyan-200 font-bold shadow-glow-cyan'
-                      : 'bg-slate-800/60 hover:bg-slate-800 border-slate-700/80 text-slate-300'
+                      ? 'bg-primary/15 border-primary text-primary font-bold shadow-glow-cyan'
+                      : 'bg-card-muted/60 hover:bg-card-muted border-line/80 text-fg-secondary'
                   }`}
                 >
                   <span className="text-lg">{cat.icon}</span>
@@ -280,39 +284,39 @@ export const ComplaintForm: React.FC<ComplaintFormProps> = ({ onSuccess, onCance
         {isPothole && (
           <div>
             {isCheckingDuplicate && (
-              <div className="flex items-center gap-2 text-xs text-slate-400 px-1">
-                <span className="w-3 h-3 rounded-full border-2 border-cyan-400 border-t-transparent animate-spin" />
+              <div className="flex items-center gap-2 text-xs text-fg-muted px-1">
+                <span className="w-3 h-3 rounded-full border-2 border-primary border-t-transparent animate-spin" />
                 Checking for nearby pothole reports...
               </div>
             )}
             {duplicateWarning && duplicateWarning.is_duplicate && (
-              <div className="p-4 rounded-2xl bg-amber-950/50 border border-amber-500/50 space-y-2">
+              <div className="p-4 rounded-2xl bg-warning/15 border border-warning/50 space-y-2">
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2 text-amber-400 font-bold text-sm">
+                  <div className="flex items-center gap-2 text-warning font-bold text-sm">
                     <AlertCircle className="w-4 h-4" />
                     Nearby Pothole Already Reported
                   </div>
                   <button
                     type="button"
                     onClick={() => setDuplicateWarning(null)}
-                    className="text-slate-400 hover:text-white text-xs"
+                    className="text-fg-muted hover:text-fg text-xs"
                   >
                     Dismiss
                   </button>
                 </div>
-                <p className="text-xs text-amber-200/80">
+                <p className="text-xs text-warning/80">
                   {duplicateWarning.message}
                 </p>
                 {duplicateWarning.nearest_complaint && (
-                  <div className="text-xs text-slate-300 bg-slate-900/60 p-2 rounded-xl border border-slate-800">
-                    <span className="font-mono text-cyan-400 font-bold">{duplicateWarning.nearest_complaint.tracking_number}</span>
+                  <div className="text-xs text-fg-secondary bg-card/60 p-2 rounded-xl border border-line">
+                    <span className="font-mono text-primary font-bold">{duplicateWarning.nearest_complaint.tracking_number}</span>
                     {' '}— {duplicateWarning.nearest_complaint.title}
-                    <span className="ml-2 px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-800 text-slate-300">
+                    <span className="ml-2 px-1.5 py-0.5 rounded text-[10px] font-bold bg-card-muted text-fg-secondary">
                       {duplicateWarning.nearest_complaint.status}
                     </span>
                   </div>
                 )}
-                <p className="text-[11px] text-amber-300/60">
+                <p className="text-[11px] text-warning/60">
                   You may still submit if this is a different or more severe pothole.
                 </p>
               </div>
@@ -323,7 +327,7 @@ export const ComplaintForm: React.FC<ComplaintFormProps> = ({ onSuccess, onCance
         {/* Title & Description */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="sm:col-span-2">
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">
+            <label className="block text-xs font-bold uppercase tracking-wider text-fg-secondary mb-1.5">
               2. Complaint Title *
             </label>
             <input
@@ -332,12 +336,12 @@ export const ComplaintForm: React.FC<ComplaintFormProps> = ({ onSuccess, onCance
               placeholder="e.g. Hazardous deep pothole on MG Road near Bus Stop #4"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder-slate-500 text-sm focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 outline-none"
+              className="w-full px-4 py-2.5 rounded-xl bg-page border border-line text-fg placeholder-fg-muted text-sm focus:border-primary focus:ring-1 focus:ring-primary outline-none"
             />
           </div>
 
           <div className="sm:col-span-2">
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">
+            <label className="block text-xs font-bold uppercase tracking-wider text-fg-secondary mb-1.5">
               3. Issue Description & Details *
             </label>
             <textarea
@@ -346,19 +350,19 @@ export const ComplaintForm: React.FC<ComplaintFormProps> = ({ onSuccess, onCance
               placeholder="Provide exact details (e.g. causing severe traffic bottlenecks, overflowing since 2 days, water gushing out)..."
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder-slate-500 text-sm focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 outline-none"
+              className="w-full px-4 py-2.5 rounded-xl bg-page border border-line text-fg placeholder-fg-muted text-sm focus:border-primary focus:ring-1 focus:ring-primary outline-none"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">
+            <label className="block text-xs font-bold uppercase tracking-wider text-fg-secondary mb-1.5">
               Municipal Ward *
             </label>
             <select
               required
               value={selectedWardId}
               onChange={(e) => setSelectedWardId(e.target.value)}
-              className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm focus:border-cyan-400 outline-none"
+              className="w-full px-3 py-2.5 rounded-xl bg-page border border-line text-fg text-sm focus:border-primary outline-none"
             >
               <option value="">Select the ward where the issue is…</option>
               {wards.map((w) => (
@@ -368,21 +372,21 @@ export const ComplaintForm: React.FC<ComplaintFormProps> = ({ onSuccess, onCance
                 </option>
               ))}
             </select>
-            {wardsError && <p className="mt-1 text-[11px] text-rose-400">Wards unavailable: {wardsError}</p>}
+            {wardsError && <p className="mt-1 text-[11px] text-danger">Wards unavailable: {wardsError}</p>}
             {!wardsError && wards.length === 0 && (
-              <p className="mt-1 text-[11px] text-amber-400">No wards have been imported yet.</p>
+              <p className="mt-1 text-[11px] text-warning">No wards have been imported yet.</p>
             )}
           </div>
 
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">
+            <label className="block text-xs font-bold uppercase tracking-wider text-fg-secondary mb-1.5">
               {/* GAP 11: Adapt label for pothole severity */}
               {isPothole ? 'Pothole Severity *' : 'Urgency / Priority'}
             </label>
             <select
               value={priority}
               onChange={(e) => setPriority(e.target.value as ComplaintPriority)}
-              className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm focus:border-cyan-400 outline-none"
+              className="w-full px-3 py-2.5 rounded-xl bg-page border border-line text-fg text-sm focus:border-primary outline-none"
             >
               {isPothole ? (
                 <>
@@ -404,19 +408,19 @@ export const ComplaintForm: React.FC<ComplaintFormProps> = ({ onSuccess, onCance
         </div>
 
         {/* Real Camera & Photo/Video Evidence Capture */}
-        <div className="p-5 rounded-2xl bg-slate-950/80 border border-cyan-500/20">
+        <div className="p-5 rounded-2xl bg-page/80 border border-primary/20">
           <div className="flex items-center justify-between mb-3">
             <div>
-              <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                <Camera className="w-4 h-4 text-cyan-400" />
+              <h3 className="text-sm font-bold text-fg flex items-center gap-2">
+                <Camera className="w-4 h-4 text-primary" />
                 4. Visual Evidence (optional)
               </h3>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-fg-muted">
                 Use your camera or attach a file. All evidence is reviewed by municipal staff.
               </p>
             </div>
             {camera.capturedPhoto || camera.recordedVideo || uploadedFile ? (
-              <span className="text-xs font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center gap-1">
+              <span className="text-xs font-bold px-2 py-0.5 rounded bg-success/15 text-success border border-success/30 flex items-center gap-1">
                 <ShieldCheck className="w-3.5 h-3.5" /> Evidence Attached
               </span>
             ) : null}
@@ -424,7 +428,7 @@ export const ComplaintForm: React.FC<ComplaintFormProps> = ({ onSuccess, onCance
 
           {/* Camera Viewfinder Stream */}
           {camera.isStreaming && (
-            <div className="relative rounded-2xl overflow-hidden bg-black border-2 border-cyan-500/60 mb-4 max-w-md mx-auto aspect-video">
+            <div className="relative rounded-2xl overflow-hidden bg-black border-2 border-primary/60 mb-4 max-w-md mx-auto aspect-video">
               <video
                 ref={camera.videoRef}
                 autoPlay
@@ -434,14 +438,14 @@ export const ComplaintForm: React.FC<ComplaintFormProps> = ({ onSuccess, onCance
               />
 
               {/* Viewfinder crosshairs */}
-              <div className="absolute inset-0 pointer-events-none border border-cyan-400/20 m-4 rounded-xl flex items-center justify-center">
-                <div className="w-8 h-8 border-t-2 border-b-2 border-cyan-400/60" />
-                <div className="w-8 h-8 border-l-2 border-r-2 border-cyan-400/60 absolute" />
+              <div className="absolute inset-0 pointer-events-none border border-primary/20 m-4 rounded-xl flex items-center justify-center">
+                <div className="w-8 h-8 border-t-2 border-b-2 border-primary/60" />
+                <div className="w-8 h-8 border-l-2 border-r-2 border-primary/60 absolute" />
               </div>
 
               {camera.isRecording && (
-                <div className="absolute top-3 left-3 bg-rose-600/90 text-white px-3 py-1 rounded-full text-xs font-bold flex items-center gap-2 animate-pulse">
-                  <span className="w-2 h-2 rounded-full bg-white" />
+                <div className="absolute top-3 left-3 bg-danger/15 text-fg px-3 py-1 rounded-full text-xs font-bold flex items-center gap-2 animate-pulse">
+                  <span className="w-2 h-2 rounded-full bg-card" />
                   Recording: {camera.recordingDuration}s
                 </div>
               )}
@@ -453,21 +457,21 @@ export const ComplaintForm: React.FC<ComplaintFormProps> = ({ onSuccess, onCance
                     <button
                       type="button"
                       onClick={camera.takePhoto}
-                      className="px-4 py-2 rounded-full bg-cyan-500 text-slate-950 font-bold text-xs flex items-center gap-1.5 shadow-lg hover:bg-cyan-400"
+                      className="px-4 py-2 rounded-full bg-primary text-primary-fg font-bold text-xs flex items-center gap-1.5 shadow-lg hover:bg-primary-hover"
                     >
                       <Camera className="w-4 h-4" /> Snap Photo
                     </button>
                     <button
                       type="button"
                       onClick={camera.startVideoRecording}
-                      className="px-4 py-2 rounded-full bg-rose-500 text-white font-bold text-xs flex items-center gap-1.5 shadow-lg hover:bg-rose-400"
+                      className="px-4 py-2 rounded-full bg-danger text-primary-fg font-bold text-xs flex items-center gap-1.5 shadow-lg hover:bg-danger/90"
                     >
                       <Video className="w-4 h-4" /> Record Video
                     </button>
                     <button
                       type="button"
                       onClick={camera.stopCamera}
-                      className="px-3 py-2 rounded-full bg-slate-800/90 text-slate-300 font-bold text-xs hover:bg-slate-700"
+                      className="px-3 py-2 rounded-full bg-card-muted/90 text-fg-secondary font-bold text-xs hover:bg-line"
                     >
                       Close
                     </button>
@@ -476,7 +480,7 @@ export const ComplaintForm: React.FC<ComplaintFormProps> = ({ onSuccess, onCance
                   <button
                     type="button"
                     onClick={camera.stopVideoRecording}
-                    className="px-5 py-2.5 rounded-full bg-rose-600 text-white font-bold text-xs flex items-center gap-1.5 shadow-xl animate-pulse"
+                    className="px-5 py-2.5 rounded-full bg-danger text-primary-fg font-bold text-xs flex items-center gap-1.5 shadow-xl animate-pulse"
                   >
                     <StopCircle className="w-4 h-4" /> Stop & Save Recording
                   </button>
@@ -491,23 +495,23 @@ export const ComplaintForm: React.FC<ComplaintFormProps> = ({ onSuccess, onCance
               <button
                 type="button"
                 onClick={() => camera.startCamera('environment')}
-                className="px-4 py-2 rounded-xl bg-cyan-600/30 hover:bg-cyan-600/50 text-cyan-300 border border-cyan-500/40 text-xs font-bold flex items-center gap-2 transition-all"
+                className="px-4 py-2 rounded-xl bg-primary/15 hover:bg-primary/15 text-primary border border-primary/40 text-xs font-bold flex items-center gap-2 transition-all"
               >
-                <Camera className="w-4 h-4 text-cyan-400" />
+                <Camera className="w-4 h-4 text-primary" />
                 Capture Photo with Camera
               </button>
 
               <button
                 type="button"
                 onClick={() => camera.startCamera('environment')}
-                className="px-4 py-2 rounded-xl bg-blue-600/30 hover:bg-blue-600/50 text-blue-300 border border-blue-500/40 text-xs font-bold flex items-center gap-2 transition-all"
+                className="px-4 py-2 rounded-xl bg-info/15 hover:bg-info/15 text-info border border-info/40 text-xs font-bold flex items-center gap-2 transition-all"
               >
-                <Video className="w-4 h-4 text-blue-400" />
+                <Video className="w-4 h-4 text-info" />
                 Record Video Evidence
               </button>
 
-              <label className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-semibold flex items-center gap-2 cursor-pointer transition-all">
-                <Upload className="w-4 h-4 text-slate-400" />
+              <label className="px-4 py-2 rounded-xl bg-card-muted hover:bg-line text-fg-secondary border border-line text-xs font-semibold flex items-center gap-2 cursor-pointer transition-all">
+                <Upload className="w-4 h-4 text-fg-muted" />
                 Upload Existing File
                 <input
                   type="file"
@@ -520,7 +524,7 @@ export const ComplaintForm: React.FC<ComplaintFormProps> = ({ onSuccess, onCance
           )}
 
           {camera.error && (
-            <div className="mt-3 text-xs text-amber-400 bg-amber-950/40 border border-amber-800/60 p-2.5 rounded-xl flex items-center gap-2">
+            <div className="mt-3 text-xs text-warning bg-warning/15 border border-warning/60 p-2.5 rounded-xl flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0" />
               {camera.error}
             </div>
@@ -528,44 +532,44 @@ export const ComplaintForm: React.FC<ComplaintFormProps> = ({ onSuccess, onCance
 
           {/* Evidence Preview Box */}
           {(camera.photoPreviewUrl || camera.videoPreviewUrl || uploadedPreview) && (
-            <div className="mt-4 p-3 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-between gap-4">
+            <div className="mt-4 p-3 rounded-xl bg-card border border-line flex items-center justify-between gap-4">
               <div className="flex items-center gap-3">
                 {camera.photoPreviewUrl && (
                   <img
                     src={camera.photoPreviewUrl}
                     alt="Evidence Preview"
-                    className="w-16 h-16 rounded-lg object-cover border border-cyan-500/40"
+                    className="w-16 h-16 rounded-lg object-cover border border-primary/40"
                   />
                 )}
                 {camera.videoPreviewUrl && (
                   <video
                     src={camera.videoPreviewUrl}
                     controls
-                    className="w-20 h-16 rounded-lg object-cover border border-cyan-500/40"
+                    className="w-20 h-16 rounded-lg object-cover border border-primary/40"
                   />
                 )}
                 {uploadedPreview && !camera.photoPreviewUrl && !camera.videoPreviewUrl && (
                   <img
                     src={uploadedPreview}
                     alt="Upload Preview"
-                    className="w-16 h-16 rounded-lg object-cover border border-slate-700"
+                    className="w-16 h-16 rounded-lg object-cover border border-line"
                   />
                 )}
 
                 <div>
-                  <div className="text-xs font-bold text-white flex items-center gap-1.5">
+                  <div className="text-xs font-bold text-fg flex items-center gap-1.5">
                     {camera.capturedPhoto || camera.recordedVideo ? (
-                      <span className="text-cyan-400 flex items-center gap-1">
+                      <span className="text-primary flex items-center gap-1">
                         <Sparkles className="w-3.5 h-3.5" /> Camera Capture
                       </span>
                     ) : (
-                      <span className="text-slate-300">Uploaded File</span>
+                      <span className="text-fg-secondary">Uploaded File</span>
                     )}
                   </div>
-                  <div className="text-[11px] text-slate-400 mt-0.5">
+                  <div className="text-[11px] text-fg-muted mt-0.5">
                     Source: {camera.capturedPhoto || camera.recordedVideo ? 'CAMERA_CAPTURE' : 'UPLOADED_FILE'}
                   </div>
-                  <div className="text-[10px] text-slate-500 mt-0.5">
+                  <div className="text-[10px] text-fg-muted mt-0.5">
                     SHA-256 checksum is computed by the server on upload
                   </div>
                 </div>
@@ -578,7 +582,7 @@ export const ComplaintForm: React.FC<ComplaintFormProps> = ({ onSuccess, onCance
                   setUploadedFile(null);
                   setUploadedPreview(null);
                 }}
-                className="text-xs text-rose-400 hover:underline px-2"
+                className="text-xs text-danger hover:underline px-2"
               >
                 Remove
               </button>
@@ -587,14 +591,14 @@ export const ComplaintForm: React.FC<ComplaintFormProps> = ({ onSuccess, onCance
         </div>
 
         {/* Real Geolocation & Location Acquisition */}
-        <div className="p-5 rounded-2xl bg-slate-950/80 border border-cyan-500/20">
+        <div className="p-5 rounded-2xl bg-page/80 border border-primary/20">
           <div className="flex items-center justify-between mb-3">
             <div>
-              <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                <MapPin className="w-4 h-4 text-cyan-400" />
+              <h3 className="text-sm font-bold text-fg flex items-center gap-2">
+                <MapPin className="w-4 h-4 text-primary" />
                 5. Issue Location *
               </h3>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-fg-muted">
                 Capture device GPS (browser permission required), or type the address below.
               </p>
             </div>
@@ -602,7 +606,7 @@ export const ComplaintForm: React.FC<ComplaintFormProps> = ({ onSuccess, onCance
               type="button"
               onClick={geo.requestLocation}
               disabled={geo.isLoading}
-              className="px-3.5 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/40 text-xs font-bold flex items-center gap-1.5 transition-all"
+              className="px-3.5 py-1.5 rounded-xl bg-primary/15 hover:bg-primary/15 text-primary border border-primary/40 text-xs font-bold flex items-center gap-1.5 transition-all"
             >
               {geo.isLoading ? (
                 <RefreshCw className="w-3.5 h-3.5 animate-spin" />
@@ -614,30 +618,30 @@ export const ComplaintForm: React.FC<ComplaintFormProps> = ({ onSuccess, onCance
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-            <div className="p-3 rounded-xl bg-slate-900 border border-slate-800">
-              <span className="text-slate-400 block text-[10px] uppercase font-bold">Latitude & Longitude:</span>
+            <div className="p-3 rounded-xl bg-card border border-line">
+              <span className="text-fg-muted block text-[10px] uppercase font-bold">Latitude & Longitude:</span>
               {hasGps ? (
-                <span className="font-mono text-cyan-300 font-bold">
+                <span className="font-mono text-primary font-bold">
                   {geo.latitude!.toFixed(6)}, {geo.longitude!.toFixed(6)}
                 </span>
               ) : (
-                <span className="text-slate-500 font-semibold">Not captured</span>
+                <span className="text-fg-muted font-semibold">Not captured</span>
               )}
               {geo.accuracy && (
-                <span className="text-slate-500 block text-[10px] mt-0.5">
+                <span className="text-fg-muted block text-[10px] mt-0.5">
                   Accuracy: ±{geo.accuracy} meters
                 </span>
               )}
             </div>
 
-            <div className="p-3 rounded-xl bg-slate-900 border border-slate-800">
-              <span className="text-slate-400 block text-[10px] uppercase font-bold">Location Source:</span>
+            <div className="p-3 rounded-xl bg-card border border-line">
+              <span className="text-fg-muted block text-[10px] uppercase font-bold">Location Source:</span>
               {hasGps ? (
-                <span className="text-emerald-400 font-bold flex items-center gap-1 mt-0.5">
+                <span className="text-success font-bold flex items-center gap-1 mt-0.5">
                   <MapPin className="w-3.5 h-3.5" /> Device GPS
                 </span>
               ) : (
-                <span className="text-amber-400 font-bold mt-0.5 block">
+                <span className="text-warning font-bold mt-0.5 block">
                   No GPS: the typed address will be used
                 </span>
               )}
@@ -646,7 +650,7 @@ export const ComplaintForm: React.FC<ComplaintFormProps> = ({ onSuccess, onCance
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
             <div>
-              <label className="block text-[11px] font-semibold text-slate-300 mb-1">
+              <label className="block text-[11px] font-semibold text-fg-secondary mb-1">
                 Street / Area Address{hasGps ? '' : ' *'}:
               </label>
               <input
@@ -654,11 +658,11 @@ export const ComplaintForm: React.FC<ComplaintFormProps> = ({ onSuccess, onCance
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
                 placeholder="Street, area and locality of the issue"
-                className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs outline-none focus:border-cyan-400"
+                className="w-full px-3 py-2 rounded-xl bg-card border border-line text-fg text-xs outline-none focus:border-primary"
               />
             </div>
             <div>
-              <label className="block text-[11px] font-semibold text-slate-300 mb-1">
+              <label className="block text-[11px] font-semibold text-fg-secondary mb-1">
                 Nearest Landmark:
               </label>
               <input
@@ -666,13 +670,13 @@ export const ComplaintForm: React.FC<ComplaintFormProps> = ({ onSuccess, onCance
                 value={landmark}
                 onChange={(e) => setLandmark(e.target.value)}
                 placeholder="A nearby landmark (optional)"
-                className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs outline-none focus:border-cyan-400"
+                className="w-full px-3 py-2 rounded-xl bg-card border border-line text-fg text-xs outline-none focus:border-primary"
               />
             </div>
           </div>
 
           {geo.error && (
-            <div className="mt-3 text-xs text-amber-400 bg-amber-950/30 border border-amber-800/50 p-2.5 rounded-xl">
+            <div className="mt-3 text-xs text-warning bg-warning/15 border border-warning/50 p-2.5 rounded-xl">
               {geo.error}
             </div>
           )}
@@ -684,7 +688,7 @@ export const ComplaintForm: React.FC<ComplaintFormProps> = ({ onSuccess, onCance
             <button
               type="button"
               onClick={onCancel}
-              className="px-5 py-2.5 rounded-xl text-xs font-bold text-slate-400 hover:text-white bg-slate-800"
+              className="px-5 py-2.5 rounded-xl text-xs font-bold text-fg-muted hover:text-fg bg-card-muted"
             >
               Cancel
             </button>
@@ -692,7 +696,7 @@ export const ComplaintForm: React.FC<ComplaintFormProps> = ({ onSuccess, onCance
           <button
             type="submit"
             disabled={isSubmitting}
-            className="px-6 py-3 rounded-xl font-extrabold text-sm text-slate-950 bg-gradient-to-r from-cyan-400 via-sky-300 to-emerald-400 hover:from-cyan-300 hover:to-emerald-300 shadow-glow-cyan flex items-center gap-2 transition-all disabled:opacity-50"
+            className="px-6 py-3 rounded-xl font-extrabold text-sm text-primary-fg bg-gradient-to-r from-primary via-info to-success hover:from-primary hover:to-success shadow-glow-cyan flex items-center gap-2 transition-all disabled:opacity-50"
           >
             {isSubmitting ? (
               <>

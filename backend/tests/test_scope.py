@@ -248,3 +248,19 @@ async def test_reel_view_endpoint_counts_published_reels():
     assert second.json()["views_count"] == first.json()["views_count"] + 1
     assert hidden.status_code == 404
     assert missing.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_reel_list_is_public_but_only_published_for_non_admins():
+    async with client() as ac:
+        anon = await ac.get("/api/v1/reels", params={"limit": 100})
+        citizen = await ac.get("/api/v1/reels", params={"limit": 100}, headers=auth("citizen1"))
+        admin = await ac.get("/api/v1/reels", params={"limit": 100}, headers=auth("admin"))
+        bad = await ac.get("/api/v1/reels", headers={"Authorization": "Bearer not-a-token"})
+    assert anon.status_code == 200 and citizen.status_code == 200 and admin.status_code == 200
+    for r in (anon, citizen):
+        ids = {x["id"] for x in r.json()}
+        assert R["published"] in ids and R["pending"] not in ids
+    assert R["pending"] in {x["id"] for x in admin.json()}
+    # A token that is present but invalid is still rejected (session-expiry detection).
+    assert bad.status_code == 401

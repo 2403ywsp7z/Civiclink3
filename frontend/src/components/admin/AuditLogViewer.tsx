@@ -36,19 +36,19 @@ export const AuditLogViewer: React.FC = () => {
   }, [moduleFilter]);
 
   return (
-    <div className="p-6 rounded-3xl bg-slate-900/90 border border-cyan-500/30 shadow-2xl space-y-6">
+    <div className="p-6 rounded-3xl bg-card/90 border border-primary/30 shadow-2xl space-y-6">
       <LoadErrorBanner message={loadError} onRetry={() => fetchLogs()} />
-      <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-800">
+      <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-line">
         <div>
           <div className="flex items-center gap-2">
-            <span className="p-2 rounded-xl bg-cyan-500/20 text-cyan-400 border border-cyan-500/30">
+            <span className="p-2 rounded-xl bg-primary/15 text-primary border border-primary/30">
               <ShieldAlert className="w-5 h-5" />
             </span>
-            <h3 className="text-lg font-bold text-white tracking-tight">
+            <h3 className="text-lg font-bold text-fg tracking-tight">
               Immutable Governance Audit Trail
             </h3>
           </div>
-          <p className="text-xs text-slate-400 mt-1">
+          <p className="text-xs text-fg-muted mt-1">
             Every administrative mutation, role elevation, and project status update is logged with forensic checksums.
           </p>
         </div>
@@ -58,7 +58,7 @@ export const AuditLogViewer: React.FC = () => {
           <select
             value={moduleFilter}
             onChange={(e) => setModuleFilter(e.target.value)}
-            className="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs outline-none focus:border-cyan-400"
+            className="px-3 py-1.5 rounded-xl bg-page border border-line text-fg text-xs outline-none focus:border-primary"
           >
             <option value="">All Modules</option>
             <option value="complaints">Complaints</option>
@@ -71,7 +71,7 @@ export const AuditLogViewer: React.FC = () => {
 
           <button
             onClick={fetchLogs}
-            className="p-2 rounded-xl bg-slate-800 text-slate-300 hover:text-white"
+            className="p-2 rounded-xl bg-card-muted text-fg-secondary hover:text-fg"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
           </button>
@@ -79,27 +79,27 @@ export const AuditLogViewer: React.FC = () => {
       </div>
 
       {/* Logs Table / Feed */}
-      <div className="divide-y divide-slate-800/60 max-h-[600px] overflow-y-auto pr-1">
+      <div className="divide-y divide-line/60 max-h-[600px] overflow-y-auto pr-1">
         {logs.length === 0 ? (
-          <div className="py-12 text-center text-xs text-slate-500">
+          <div className="py-12 text-center text-xs text-fg-muted">
             No audit records matching criteria.
           </div>
         ) : (
           logs.map((log) => {
             const isExpanded = expandedId === log.id;
             return (
-              <div key={log.id} className="py-3.5 hover:bg-slate-800/30 px-3 rounded-xl transition-colors">
+              <div key={log.id} className="py-3.5 hover:bg-card-muted/30 px-3 rounded-xl transition-colors">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-full bg-cyan-950 border border-cyan-800 flex items-center justify-center text-cyan-400 font-bold text-xs">
+                    <div className="w-8 h-8 rounded-full bg-primary/15 border border-primary/30 flex items-center justify-center text-primary font-bold text-xs">
                       {(log.actor_name || '?').charAt(0)}
                     </div>
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="font-bold text-xs text-white">{log.actor_name || 'Unknown actor'}</span>
+                        <span className="font-bold text-xs text-fg">{log.actor_name || 'Unknown actor'}</span>
                         <StatusBadge status={log.actor_role} type="role" size="sm" />
                       </div>
-                      <span className="text-[11px] text-cyan-400 font-mono font-bold">
+                      <span className="text-[11px] text-primary font-mono font-bold">
                         {log.action}
                       </span>
                     </div>
@@ -107,10 +107,10 @@ export const AuditLogViewer: React.FC = () => {
 
                   <div className="flex items-center gap-3 text-right">
                     <div>
-                      <span className="text-[10px] text-slate-400 font-mono block">
+                      <span className="text-[10px] text-fg-muted font-mono block">
                         Module: {log.module.toUpperCase()}
                       </span>
-                      <span className="text-[10px] text-slate-500">
+                      <span className="text-[10px] text-fg-muted">
                         {new Date(log.created_at).toLocaleString()}
                       </span>
                     </div>
@@ -118,7 +118,7 @@ export const AuditLogViewer: React.FC = () => {
                     {(log.previous_state_json || log.new_state_json) && (
                       <button
                         onClick={() => setExpandedId(isExpanded ? null : log.id)}
-                        className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300"
+                        className="p-1.5 rounded-lg bg-card-muted hover:bg-line text-fg-secondary"
                       >
                         {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                       </button>
@@ -128,21 +128,21 @@ export const AuditLogViewer: React.FC = () => {
 
                 {/* State Diff Preview */}
                 {isExpanded && (
-                  <div className="mt-3 p-4 rounded-xl bg-slate-950 border border-slate-800 text-xs grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="mt-3 p-4 rounded-xl bg-page border border-line text-xs grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                      <span className="text-[10px] font-bold text-rose-400 uppercase block mb-1">
+                      <span className="text-[10px] font-bold text-danger uppercase block mb-1">
                         Previous State:
                       </span>
-                      <pre className="p-2 rounded bg-slate-900 text-slate-300 font-mono text-[11px] overflow-x-auto">
+                      <pre className="p-2 rounded bg-card text-fg-secondary font-mono text-[11px] overflow-x-auto">
                         {log.previous_state_json || 'None (Initial Creation)'}
                       </pre>
                     </div>
 
                     <div>
-                      <span className="text-[10px] font-bold text-emerald-400 uppercase block mb-1">
+                      <span className="text-[10px] font-bold text-success uppercase block mb-1">
                         New State:
                       </span>
-                      <pre className="p-2 rounded bg-slate-900 text-slate-300 font-mono text-[11px] overflow-x-auto">
+                      <pre className="p-2 rounded bg-card text-fg-secondary font-mono text-[11px] overflow-x-auto">
                         {log.new_state_json || 'No Data'}
                       </pre>
                     </div>

@@ -202,15 +202,15 @@ export const LiveCivicMap: React.FC<LiveCivicMapProps> = ({ wardId, title }) => 
   const nothingToShow = !isLoading && !hasBoundaries && complaintsWithCoords.length === 0;
 
   return (
-    <div className="relative rounded-3xl overflow-hidden border border-cyan-500/30 shadow-2xl bg-slate-900 flex flex-col h-[520px]">
-      <div className="p-4 bg-slate-950/80 backdrop-blur-md border-b border-slate-800 flex flex-wrap items-center justify-between gap-3 z-10">
+    <div className="relative rounded-3xl overflow-hidden border border-primary/30 shadow-2xl bg-card flex flex-col h-[520px]">
+      <div className="p-4 bg-page/80 backdrop-blur-md border-b border-line flex flex-wrap items-center justify-between gap-3 z-10">
         <div className="flex items-center gap-2">
-          <span className="p-1.5 rounded-lg bg-cyan-500/20 text-cyan-400 border border-cyan-500/30">
+          <span className="p-1.5 rounded-lg bg-primary/15 text-primary border border-primary/30">
             <Compass className="w-4 h-4" />
           </span>
           <div>
-            <h4 className="text-xs font-bold text-white uppercase tracking-wider">{title || 'Ward & Civic Issues Map'}</h4>
-            <span className="text-[10px] text-slate-400">
+            <h4 className="text-xs font-bold text-fg uppercase tracking-wider">{title || 'Ward & Civic Issues Map'}</h4>
+            <span className="text-[10px] text-fg-muted">
               OpenStreetMap • ward boundaries: VVCMC Ward Formation 2022
               {complaintsWithoutCoords > 0 && ` • ${complaintsWithoutCoords} complaint(s) without GPS not shown`}
             </span>
@@ -220,50 +220,50 @@ export const LiveCivicMap: React.FC<LiveCivicMapProps> = ({ wardId, title }) => 
         <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={() => setShowComplaints(!showComplaints)}
-            className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${showComplaints ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40' : 'bg-slate-800 text-slate-500'}`}
+            className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${showComplaints ? 'bg-danger/15 text-danger border border-danger/40' : 'bg-card-muted text-fg-muted'}`}
           >
-            <span className="w-2 h-2 rounded-full bg-rose-400" />
+            <span className="w-2 h-2 rounded-full bg-danger" />
             Civic Issues ({complaintsWithCoords.length})
           </button>
           <button
             onClick={() => setShowProjects(!showProjects)}
-            className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${showProjects ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40' : 'bg-slate-800 text-slate-500'}`}
+            className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${showProjects ? 'bg-primary/15 text-primary border border-primary/40' : 'bg-card-muted text-fg-muted'}`}
           >
-            <span className="w-2 h-2 rounded-full bg-cyan-400" />
+            <span className="w-2 h-2 rounded-full bg-primary" />
             Projects ({projects.length})
           </button>
           <button
             onClick={() => setShowEmergency(!showEmergency)}
-            className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${showEmergency ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40' : 'bg-slate-800 text-slate-500'}`}
+            className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${showEmergency ? 'bg-danger/15 text-danger border border-danger/40' : 'bg-card-muted text-fg-muted'}`}
           >
-            <span className="w-2 h-2 rounded-full bg-rose-600" />
+            <span className="w-2 h-2 rounded-full bg-danger" />
             Emergency ({emergencies.length})
           </button>
-          <button onClick={loadMapData} title="Reload map data" className="p-1.5 rounded-lg bg-slate-800 text-slate-300 hover:text-white">
+          <button onClick={loadMapData} title="Reload map data" className="p-1.5 rounded-lg bg-card-muted text-fg-secondary hover:text-fg">
             <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
           </button>
         </div>
       </div>
 
       {failed.length > 0 && (
-        <div className="px-4 py-2 bg-rose-950/70 border-b border-rose-500/40 text-xs text-rose-200 flex items-center justify-between gap-2 z-10">
+        <div className="px-4 py-2 bg-danger/15 border-b border-danger/40 text-xs text-danger flex items-center justify-between gap-2 z-10">
           <span className="flex items-center gap-2">
             <AlertTriangle className="w-4 h-4" />
             Could not load {failed.map((k) => LAYER_LABELS[k]).join(', ')}. The map may be incomplete.
           </span>
-          <button onClick={loadMapData} className="px-2 py-0.5 rounded bg-rose-900 hover:bg-rose-800 font-bold">Retry</button>
+          <button onClick={loadMapData} className="px-2 py-0.5 rounded bg-danger/15 hover:bg-danger/15 font-bold">Retry</button>
         </div>
       )}
 
       <div className="relative w-full flex-1">
         <div ref={mapContainerRef} className="absolute inset-0 z-0" />
         {isLoading && (
-          <div className="absolute inset-0 z-[500] flex items-center justify-center gap-2 bg-slate-950/60 text-xs text-cyan-300">
+          <div className="absolute inset-0 z-[500] flex items-center justify-center gap-2 bg-page/60 text-xs text-primary">
             <RefreshCw className="w-4 h-4 animate-spin" /> Loading ward boundaries and map data…
           </div>
         )}
         {nothingToShow && (
-          <div className="absolute inset-0 z-[500] flex items-center justify-center bg-slate-950/85 text-xs text-slate-400 text-center p-6">
+          <div className="absolute inset-0 z-[500] flex items-center justify-center bg-page/85 text-xs text-fg-muted text-center p-6">
             No ward boundaries or located complaints are available yet.
           </div>
         )}

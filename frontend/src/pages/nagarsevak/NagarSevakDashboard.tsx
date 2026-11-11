@@ -142,16 +142,16 @@ export const NagarSevakDashboard: React.FC = () => {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
       <LoadErrorBanner message={loadError} onRetry={() => fetchWardData()} />
       {/* Header Banner */}
-      <div className="p-6 sm:p-8 rounded-3xl bg-gradient-to-r from-slate-900 via-amber-950/30 to-slate-900 border border-amber-500/30 shadow-2xl flex flex-wrap items-center justify-between gap-6">
+      <div className="p-6 sm:p-8 rounded-3xl bg-gradient-to-r from-card via-warning/15 to-card border border-warning/30 shadow-2xl flex flex-wrap items-center justify-between gap-6">
         <div>
-          <div className="flex items-center gap-2 text-xs font-bold text-amber-400 uppercase tracking-wider mb-1">
-            <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
+          <div className="flex items-center gap-2 text-xs font-bold text-warning uppercase tracking-wider mb-1">
+            <span className="w-2 h-2 rounded-full bg-warning animate-pulse" />
             Elected Representative Dashboard • {wardLabel(user?.ward_number, user?.ward_name)}
           </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-white">
+          <h1 className="text-2xl sm:text-3xl font-black text-fg">
             Nagar Sevak: {user?.full_name}
           </h1>
-          <p className="text-xs sm:text-sm text-slate-300 mt-1">
+          <p className="text-xs sm:text-sm text-fg-secondary mt-1">
             Scoped to {wardShort(user?.ward_number)}. Manage infrastructure, publish reels, and monitor sanitation.
           </p>
         </div>
@@ -159,7 +159,7 @@ export const NagarSevakDashboard: React.FC = () => {
         <div className="flex items-center gap-3">
           <button
             onClick={() => setIsReelModalOpen(true)}
-            className="px-5 py-2.5 rounded-2xl font-bold text-xs bg-gradient-to-r from-cyan-400 to-emerald-400 text-slate-950 shadow-glow-cyan flex items-center gap-1.5 hover:from-cyan-300"
+            className="px-5 py-2.5 rounded-2xl font-bold text-xs bg-gradient-to-r from-primary to-success text-primary-fg shadow-glow-cyan flex items-center gap-1.5 hover:from-primary"
           >
             <Video className="w-4 h-4" /> Post Development Reel
           </button>
@@ -172,8 +172,8 @@ export const NagarSevakDashboard: React.FC = () => {
           <WardAnalyticsDashboard wardId={user?.ward_id || undefined} />
 
           <div className="space-y-4">
-            <h3 className="text-lg font-bold text-white flex items-center gap-2">
-              <MapPin className="w-5 h-5 text-amber-400" />
+            <h3 className="text-lg font-bold text-fg flex items-center gap-2">
+              <MapPin className="w-5 h-5 text-warning" />
               {wardShort(user?.ward_number)} Operations Map
             </h3>
             <LiveCivicMap wardId={user?.ward_id} />
@@ -185,10 +185,10 @@ export const NagarSevakDashboard: React.FC = () => {
       {activeTab === 'COMPLAINTS' && (
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <h3 className="text-lg font-bold text-white">
+            <h3 className="text-lg font-bold text-fg">
               {wardShort(user?.ward_number)} Grievance Worklist
             </h3>
-            <button onClick={fetchWardData} className="text-xs text-amber-400 hover:underline flex items-center gap-1">
+            <button onClick={fetchWardData} className="text-xs text-warning hover:underline flex items-center gap-1">
               <RefreshCw className={`w-3 h-3 ${isLoading ? 'animate-spin' : ''}`} /> Refresh
             </button>
           </div>
@@ -208,28 +208,28 @@ export const NagarSevakDashboard: React.FC = () => {
       {/* View: Projects */}
       {activeTab === 'PROJECTS' && (
         <div className="space-y-4">
-          <h3 className="text-lg font-bold text-white">
+          <h3 className="text-lg font-bold text-fg">
             {wardShort(user?.ward_number)} Capital Works & Development Projects
           </h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {projects.map((p) => (
-              <div key={p.id} className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-3">
+              <div key={p.id} className="p-5 rounded-2xl bg-card border border-line space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="font-mono text-xs font-bold text-cyan-400">{p.code}</span>
+                  <span className="font-mono text-xs font-bold text-primary">{p.code}</span>
                   <StatusBadge status={p.status} type="project" />
                 </div>
-                <h4 className="text-base font-bold text-white">{p.title}</h4>
-                <p className="text-xs text-slate-400">{p.description}</p>
+                <h4 className="text-base font-bold text-fg">{p.title}</h4>
+                <p className="text-xs text-fg-muted">{p.description}</p>
                 <div className="space-y-1 text-xs">
-                  <div className="flex justify-between text-slate-300">
+                  <div className="flex justify-between text-fg-secondary">
                     <span>Progress:</span>
-                    <span className="font-bold text-cyan-400">{p.progress_pct}%</span>
+                    <span className="font-bold text-primary">{p.progress_pct}%</span>
                   </div>
-                  <div className="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
-                    <div className="bg-cyan-400 h-full rounded-full" style={{ width: `${p.progress_pct}%` }} />
+                  <div className="w-full bg-card-muted h-2 rounded-full overflow-hidden">
+                    <div className="bg-primary h-full rounded-full" style={{ width: `${p.progress_pct}%` }} />
                   </div>
                 </div>
-                <div className="flex items-center justify-between text-[11px] text-slate-400 pt-2 border-t border-slate-800">
+                <div className="flex items-center justify-between text-[11px] text-fg-muted pt-2 border-t border-line">
                   <span>Budget: ₹{(p.budget_inr / 100000).toFixed(1)} Lakhs</span>
                   <span>Contractor: {orUnavailable(p.contractor_name)}</span>
                 </div>
@@ -251,51 +251,51 @@ export const NagarSevakDashboard: React.FC = () => {
       {activeTab === 'ANNOUNCEMENTS' && (
         <div className="space-y-6">
           <div className="flex items-center justify-between">
-            <h3 className="text-lg font-bold text-white">{wardShort(user?.ward_number)} Announcements</h3>
+            <h3 className="text-lg font-bold text-fg">{wardShort(user?.ward_number)} Announcements</h3>
             <button
               onClick={() => setShowNewAnnouncement(!showNewAnnouncement)}
-              className="px-4 py-2 rounded-xl text-xs font-bold bg-amber-500 text-slate-950 hover:bg-amber-400 flex items-center gap-1.5"
+              className="px-4 py-2 rounded-xl text-xs font-bold bg-warning text-primary-fg hover:bg-warning/90 flex items-center gap-1.5"
             >
               <PlusCircle className="w-4 h-4" /> Create Broadcast
             </button>
           </div>
 
           {showNewAnnouncement && (
-            <form onSubmit={handlePostAnnouncement} className="p-5 rounded-2xl bg-slate-900 border border-amber-500/40 space-y-3 text-xs">
-              <h4 className="font-bold text-sm text-white">Publish Ward Broadcast</h4>
+            <form onSubmit={handlePostAnnouncement} className="p-5 rounded-2xl bg-card border border-warning/40 space-y-3 text-xs">
+              <h4 className="font-bold text-sm text-fg">Publish Ward Broadcast</h4>
               <div>
-                <label className="block text-slate-300 mb-1 font-semibold">Title:</label>
+                <label className="block text-fg-secondary mb-1 font-semibold">Title:</label>
                 <input
                   type="text"
                   required
                   placeholder="e.g. Tree Pruning & Pre-Monsoon Drain Clearance Drive"
                   value={newAnnTitle}
                   onChange={(e) => setNewAnnTitle(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white outline-none focus:border-amber-400"
+                  className="w-full px-3 py-2 rounded-xl bg-page border border-line text-fg outline-none focus:border-warning"
                 />
               </div>
               <div>
-                <label className="block text-slate-300 mb-1 font-semibold">Content Details:</label>
+                <label className="block text-fg-secondary mb-1 font-semibold">Content Details:</label>
                 <textarea
                   rows={3}
                   required
                   placeholder="Full announcement text..."
                   value={newAnnContent}
                   onChange={(e) => setNewAnnContent(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white outline-none focus:border-amber-400"
+                  className="w-full px-3 py-2 rounded-xl bg-page border border-line text-fg outline-none focus:border-warning"
                 />
               </div>
               <div className="flex justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setShowNewAnnouncement(false)}
-                  className="px-4 py-2 rounded-lg bg-slate-800 text-slate-300"
+                  className="px-4 py-2 rounded-lg bg-card-muted text-fg-secondary"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-lg font-bold bg-amber-500 text-slate-950 hover:bg-amber-400"
+                  className="px-5 py-2 rounded-lg font-bold bg-warning text-primary-fg hover:bg-warning/90"
                 >
                   Publish Now
                 </button>
@@ -305,15 +305,15 @@ export const NagarSevakDashboard: React.FC = () => {
 
           <div className="space-y-3">
             {announcements.map((a) => (
-              <div key={a.id} className="p-4 rounded-2xl bg-slate-900 border border-slate-800 space-y-1">
+              <div key={a.id} className="p-4 rounded-2xl bg-card border border-line space-y-1">
                 <div className="flex items-center justify-between">
-                  <h4 className="font-bold text-sm text-white">{a.title}</h4>
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-300">
+                  <h4 className="font-bold text-sm text-fg">{a.title}</h4>
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-card-muted text-fg-secondary">
                     {a.priority}
                   </span>
                 </div>
-                <p className="text-xs text-slate-300">{a.content}</p>
-                <div className="text-[10px] text-slate-500 pt-1">
+                <p className="text-xs text-fg-secondary">{a.content}</p>
+                <div className="text-[10px] text-fg-muted pt-1">
                   Published: {new Date(a.publish_date).toLocaleDateString()} by {a.author_name}
                 </div>
               </div>
@@ -325,18 +325,18 @@ export const NagarSevakDashboard: React.FC = () => {
       {/* View: Sanitation Schedules */}
       {activeTab === 'CLEANING' && (
         <div className="space-y-4">
-          <h3 className="text-lg font-bold text-white">{wardShort(user?.ward_number)} Sanitation & Waste Cleaning Schedule</h3>
+          <h3 className="text-lg font-bold text-fg">{wardShort(user?.ward_number)} Sanitation & Waste Cleaning Schedule</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {cleaningSchedules.map((cs) => (
-              <div key={cs.id} className="p-4 rounded-2xl bg-slate-900 border border-slate-800 space-y-2 text-xs">
+              <div key={cs.id} className="p-4 rounded-2xl bg-card border border-line space-y-2 text-xs">
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-sm text-white">{cs.area_name}</span>
-                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-cyan-950 text-cyan-400 border border-cyan-800">
+                  <span className="font-bold text-sm text-fg">{cs.area_name}</span>
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-primary/15 text-primary border border-primary/30">
                     {cs.status}
                   </span>
                 </div>
-                <div className="text-slate-300">{cs.service_type}</div>
-                <div className="flex items-center justify-between text-slate-400 text-[11px] pt-2 border-t border-slate-800">
+                <div className="text-fg-secondary">{cs.service_type}</div>
+                <div className="flex items-center justify-between text-fg-muted text-[11px] pt-2 border-t border-line">
                   <span>⏰ {cs.start_time} - {cs.end_time}</span>
                   <span>Team: {cs.assigned_team}</span>
                 </div>
@@ -349,19 +349,19 @@ export const NagarSevakDashboard: React.FC = () => {
       {/* View: Feedback */}
       {activeTab === 'FEEDBACK' && (
         <div className="space-y-4">
-          <h3 className="text-lg font-bold text-white">{wardShort(user?.ward_number)} Citizen Feedback & Redressal</h3>
+          <h3 className="text-lg font-bold text-fg">{wardShort(user?.ward_number)} Citizen Feedback & Redressal</h3>
           <div className="space-y-3">
             {feedbacks.map((f) => (
-              <div key={f.id} className="p-4 rounded-2xl bg-slate-900 border border-slate-800 space-y-2 text-xs">
+              <div key={f.id} className="p-4 rounded-2xl bg-card border border-line space-y-2 text-xs">
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-sm text-white">{f.title}</span>
-                  <span className="text-amber-400 font-bold">★ {f.rating}/5</span>
+                  <span className="font-bold text-sm text-fg">{f.title}</span>
+                  <span className="text-warning font-bold">★ {f.rating}/5</span>
                 </div>
-                <p className="text-slate-300">{f.comment}</p>
-                <div className="text-[10px] text-slate-500">By: {f.citizen_name}</div>
+                <p className="text-fg-secondary">{f.comment}</p>
+                <div className="text-[10px] text-fg-muted">By: {f.citizen_name}</div>
 
                 {f.official_response ? (
-                  <div className="p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-cyan-300 text-[11px]">
+                  <div className="p-2.5 rounded-xl bg-page border border-line text-primary text-[11px]">
                     <b>Official Response:</b> {f.official_response}
                   </div>
                 ) : (
@@ -373,11 +373,11 @@ export const NagarSevakDashboard: React.FC = () => {
                           value={replyText}
                           onChange={(e) => setReplyText(e.target.value)}
                           placeholder="Type official response..."
-                          className="flex-1 px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-white outline-none focus:border-amber-400 text-xs"
+                          className="flex-1 px-3 py-1.5 rounded-xl bg-page border border-line text-fg outline-none focus:border-warning text-xs"
                         />
                         <button
                           onClick={() => handleReplyFeedback(f.id)}
-                          className="px-3 py-1.5 rounded-xl bg-amber-500 text-slate-950 font-bold"
+                          className="px-3 py-1.5 rounded-xl bg-warning text-primary-fg font-bold"
                         >
                           Send
                         </button>
@@ -385,7 +385,7 @@ export const NagarSevakDashboard: React.FC = () => {
                     ) : (
                       <button
                         onClick={() => setReplyFeedbackId(f.id)}
-                        className="text-xs text-amber-400 hover:underline mt-1"
+                        className="text-xs text-warning hover:underline mt-1"
                       >
                         + Post Official Response
                       </button>
@@ -413,35 +413,35 @@ export const NagarSevakDashboard: React.FC = () => {
       {/* Complaint Detail Modal */}
       {selectedComplaint && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in">
-          <div className="w-full max-w-3xl bg-slate-900 rounded-3xl border border-cyan-500/30 shadow-2xl p-6 sm:p-8 max-h-[90vh] overflow-y-auto relative space-y-6">
+          <div className="w-full max-w-3xl bg-card rounded-3xl border border-primary/30 shadow-2xl p-6 sm:p-8 max-h-[90vh] overflow-y-auto relative space-y-6">
             <button
               onClick={() => setSelectedComplaint(null)}
-              className="absolute top-6 right-6 text-slate-400 hover:text-white p-1"
+              className="absolute top-6 right-6 text-fg-muted hover:text-fg p-1"
             >
               <X className="w-5 h-5" />
             </button>
 
             <div className="flex items-center gap-3">
-              <span className="font-mono text-xs font-bold text-cyan-400 bg-cyan-950 px-2.5 py-1 rounded border border-cyan-800">
+              <span className="font-mono text-xs font-bold text-primary bg-primary/15 px-2.5 py-1 rounded border border-primary/30">
                 {selectedComplaint.tracking_number}
               </span>
               <StatusBadge status={selectedComplaint.status} type="complaint" />
             </div>
 
             {/* Status Transition & Approval Form */}
-            <form onSubmit={handleUpdateComplaintStatus} className="p-5 rounded-2xl bg-slate-950 border border-amber-500/30 space-y-3 text-xs">
-              <h4 className="font-bold text-sm text-white flex items-center gap-2">
-                <CheckCircle className="w-4 h-4 text-amber-400" />
+            <form onSubmit={handleUpdateComplaintStatus} className="p-5 rounded-2xl bg-page border border-warning/30 space-y-3 text-xs">
+              <h4 className="font-bold text-sm text-fg flex items-center gap-2">
+                <CheckCircle className="w-4 h-4 text-warning" />
                 Ward Action & Verification Panel
               </h4>
               
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-slate-300 mb-1 font-semibold">Workflow Action / Next Status:</label>
+                  <label className="block text-fg-secondary mb-1 font-semibold">Workflow Action / Next Status:</label>
                   <select
                     value={transitionStatus}
                     onChange={(e) => setTransitionStatus(e.target.value as any)}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white outline-none focus:border-amber-400"
+                    className="w-full px-3 py-2 rounded-xl bg-card border border-line text-fg outline-none focus:border-warning"
                   >
                     <option value="UNDER_REVIEW">Verify / Under Ward Review</option>
                     <option value="ASSIGNED">Assign to Engineering / Dept Crew</option>
@@ -453,14 +453,14 @@ export const NagarSevakDashboard: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block text-slate-300 mb-1 font-semibold">Official Remarks / Dispatch Note:</label>
+                  <label className="block text-fg-secondary mb-1 font-semibold">Official Remarks / Dispatch Note:</label>
                   <input
                     type="text"
                     required
                     placeholder="e.g. Verified on site. Dispatched Road repair crew for rapid patch."
                     value={statusRemarks}
                     onChange={(e) => setStatusRemarks(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white outline-none focus:border-amber-400"
+                    className="w-full px-3 py-2 rounded-xl bg-card border border-line text-fg outline-none focus:border-warning"
                   />
                 </div>
               </div>
@@ -469,7 +469,7 @@ export const NagarSevakDashboard: React.FC = () => {
                 <button
                   type="submit"
                   disabled={isUpdatingStatus}
-                  className="px-5 py-2.5 rounded-xl font-bold bg-amber-500 text-slate-950 hover:bg-amber-400 flex items-center gap-1.5 shadow-md disabled:opacity-50"
+                  className="px-5 py-2.5 rounded-xl font-bold bg-warning text-primary-fg hover:bg-warning/90 flex items-center gap-1.5 shadow-md disabled:opacity-50"
                 >
                   {isUpdatingStatus ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle className="w-3.5 h-3.5" />}
                   Execute Ward Action

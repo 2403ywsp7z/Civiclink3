@@ -107,27 +107,27 @@ export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ childr
             key={t.id}
             className={`pointer-events-auto flex items-start gap-3 p-4 rounded-xl border shadow-xl backdrop-blur-lg transition-all transform animate-in slide-in-from-bottom-2 ${
               t.type === 'success'
-                ? 'bg-slate-900/90 border-emerald-500/40 text-emerald-100 shadow-emerald-950/40'
+                ? 'bg-card/90 border-success/40 text-success '
                 : t.type === 'error'
-                ? 'bg-slate-900/90 border-rose-500/40 text-rose-100 shadow-rose-950/40'
+                ? 'bg-card/90 border-danger/40 text-danger '
                 : t.type === 'warning'
-                ? 'bg-slate-900/90 border-amber-500/40 text-amber-100 shadow-amber-950/40'
-                : 'bg-slate-900/90 border-cyan-500/40 text-cyan-100 shadow-cyan-950/40'
+                ? 'bg-card/90 border-warning/40 text-warning '
+                : 'bg-card/90 border-primary/40 text-primary '
             }`}
           >
             <div className="mt-0.5 shrink-0">
-              {t.type === 'success' && <CheckCircle2 className="w-5 h-5 text-emerald-400" />}
-              {t.type === 'error' && <AlertCircle className="w-5 h-5 text-rose-400" />}
-              {t.type === 'warning' && <AlertTriangle className="w-5 h-5 text-amber-400" />}
-              {t.type === 'info' && <Info className="w-5 h-5 text-cyan-400" />}
+              {t.type === 'success' && <CheckCircle2 className="w-5 h-5 text-success" />}
+              {t.type === 'error' && <AlertCircle className="w-5 h-5 text-danger" />}
+              {t.type === 'warning' && <AlertTriangle className="w-5 h-5 text-warning" />}
+              {t.type === 'info' && <Info className="w-5 h-5 text-primary" />}
             </div>
             <div className="flex-1 min-w-0">
-              <div className="font-semibold text-sm leading-tight text-white">{t.title}</div>
-              <div className="text-xs text-slate-300 mt-1 line-clamp-2">{t.message}</div>
+              <div className="font-semibold text-sm leading-tight text-fg">{t.title}</div>
+              <div className="text-xs text-fg-secondary mt-1 line-clamp-2">{t.message}</div>
             </div>
             <button
               onClick={() => removeToast(t.id)}
-              className="text-slate-400 hover:text-white transition-colors"
+              className="text-fg-muted hover:text-fg transition-colors"
             >
               <X className="w-4 h-4" />
             </button>

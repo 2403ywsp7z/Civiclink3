@@ -5,7 +5,7 @@ from sqlalchemy import select, and_, or_, desc
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
-from app.core.permissions import get_current_user, RequireRole
+from app.core.permissions import get_current_user, RequireRole, get_optional_user
 from app.models.user import User, RoleEnum
 from app.models.ward import Ward
 from app.models.project import Project
@@ -63,10 +63,11 @@ async def list_reels(
     limit: int = Query(30, ge=1, le=100),
     offset: int = Query(0, ge=0),
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: Optional[User] = Depends(get_optional_user),
 ):
-    # Base query – admins can see all, others only published
-    if current_user.role == RoleEnum.ADMIN:
+    # Public: anonymous visitors and non-admins see published reels only;
+    # admins see every reel (including pending/rejected).
+    if current_user and current_user.role == RoleEnum.ADMIN:
         stmt = select(DevelopmentReel)
     else:
         stmt = select(DevelopmentReel).where(DevelopmentReel.is_published == True)
@@ -88,7 +89,7 @@ async def list_reels(
     stmt = stmt.offset(offset).limit(limit)
     result = await db.execute(stmt)
     reels = result.scalars().all()
-    return [serialize_reel(r, current_user.id) for r in reels]
+    return [serialize_reel(r, current_user.id if current_user else None) for r in reels]
     stmt = select(DevelopmentReel).where(DevelopmentReel.is_published == True)
 
     if ward_id:

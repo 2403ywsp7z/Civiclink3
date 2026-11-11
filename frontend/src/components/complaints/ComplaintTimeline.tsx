@@ -35,23 +35,23 @@ export const ComplaintTimeline: React.FC<ComplaintTimelineProps> = ({
   const currentIndex = getStepIndex(status);
 
   return (
-    <div className="p-6 rounded-2xl bg-slate-900/90 border border-cyan-500/20 shadow-xl">
+    <div className="p-6 rounded-2xl bg-card/90 border border-primary/20 shadow-xl">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h3 className="text-base font-bold text-white flex items-center gap-2">
-            <Clock className="w-4 h-4 text-cyan-400" />
+          <h3 className="text-base font-bold text-fg flex items-center gap-2">
+            <Clock className="w-4 h-4 text-primary" />
             Official Complaint Resolution Lifecycle
           </h3>
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-fg-muted">
             End-to-end transparent municipal progression
           </p>
         </div>
         {status === 'REJECTED' ? (
-          <span className="px-3 py-1 rounded-full text-xs font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40 flex items-center gap-1.5">
+          <span className="px-3 py-1 rounded-full text-xs font-bold bg-danger/15 text-danger border border-danger/40 flex items-center gap-1.5">
             <XCircle className="w-3.5 h-3.5" /> Complaint Rejected
           </span>
         ) : (
-          <span className="px-3 py-1 rounded-full text-xs font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">
+          <span className="px-3 py-1 rounded-full text-xs font-bold bg-primary/15 text-primary border border-primary/40">
             Status: {status.replace('_', ' ')}
           </span>
         )}
@@ -59,9 +59,9 @@ export const ComplaintTimeline: React.FC<ComplaintTimelineProps> = ({
 
       {/* Horizontal Steps on Desktop */}
       <div className="hidden md:flex items-center justify-between relative mb-8">
-        <div className="absolute top-1/2 left-0 right-0 h-0.5 bg-slate-800 -translate-y-1/2 z-0" />
+        <div className="absolute top-1/2 left-0 right-0 h-0.5 bg-card-muted -translate-y-1/2 z-0" />
         <div
-          className="absolute top-1/2 left-0 h-0.5 bg-gradient-to-r from-cyan-500 to-emerald-400 -translate-y-1/2 z-0 transition-all duration-700"
+          className="absolute top-1/2 left-0 h-0.5 bg-gradient-to-r from-primary to-success -translate-y-1/2 z-0 transition-all duration-700"
           style={{ width: `${Math.min(100, Math.max(0, (currentIndex / (ORDERED_STEPS.length - 1)) * 100))}%` }}
         />
 
@@ -74,19 +74,19 @@ export const ComplaintTimeline: React.FC<ComplaintTimelineProps> = ({
               <div
                 className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold transition-all shadow-md ${
                   isCurrent
-                    ? 'bg-cyan-500 text-slate-950 ring-4 ring-cyan-500/30 scale-110 shadow-glow-cyan'
+                    ? 'bg-primary text-primary-fg ring-4 ring-primary/30 scale-110 shadow-glow-cyan'
                     : isDone
-                    ? 'bg-emerald-500 text-slate-950 font-bold'
-                    : 'bg-slate-800 text-slate-400 border border-slate-700'
+                    ? 'bg-success text-primary-fg font-bold'
+                    : 'bg-card-muted text-fg-muted border border-line'
                 }`}
               >
                 {isDone ? <Check className="w-4 h-4 stroke-[3]" /> : idx + 1}
               </div>
               <div className="text-center mt-2 max-w-[110px]">
-                <div className={`text-xs font-bold ${isCurrent ? 'text-cyan-300' : isDone ? 'text-white' : 'text-slate-500'}`}>
+                <div className={`text-xs font-bold ${isCurrent ? 'text-primary' : isDone ? 'text-fg' : 'text-fg-muted'}`}>
                   {step.label}
                 </div>
-                <div className="text-[10px] text-slate-400 mt-0.5 line-clamp-1">{step.desc}</div>
+                <div className="text-[10px] text-fg-muted mt-0.5 line-clamp-1">{step.desc}</div>
               </div>
             </div>
           );
@@ -94,33 +94,33 @@ export const ComplaintTimeline: React.FC<ComplaintTimelineProps> = ({
       </div>
 
       {/* Audit History Log */}
-      <div className="border-t border-slate-800/80 pt-4">
-        <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3 flex items-center gap-1.5">
-          <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" /> Resolution Audit Trail
+      <div className="border-t border-line/80 pt-4">
+        <h4 className="text-xs font-semibold uppercase tracking-wider text-fg-muted mb-3 flex items-center gap-1.5">
+          <ShieldCheck className="w-3.5 h-3.5 text-success" /> Resolution Audit Trail
         </h4>
         <div className="space-y-3">
           {history.length === 0 ? (
-            <div className="text-xs text-slate-500 italic">No transition events recorded yet.</div>
+            <div className="text-xs text-fg-muted italic">No transition events recorded yet.</div>
           ) : (
             history.map((h, i) => (
-              <div key={h.id || i} className="flex items-start gap-3 text-xs bg-slate-950/60 p-3 rounded-xl border border-slate-800/60">
-                <div className="w-6 h-6 rounded-full bg-cyan-950 border border-cyan-800 flex items-center justify-center text-cyan-400 shrink-0 mt-0.5">
+              <div key={h.id || i} className="flex items-start gap-3 text-xs bg-page/60 p-3 rounded-xl border border-line/60">
+                <div className="w-6 h-6 rounded-full bg-primary/15 border border-primary/30 flex items-center justify-center text-primary shrink-0 mt-0.5">
                   <User className="w-3 h-3" />
                 </div>
                 <div className="flex-1">
                   <div className="flex flex-wrap items-center justify-between gap-1">
-                    <span className="font-semibold text-slate-200">
+                    <span className="font-semibold text-fg">
                       {h.changed_by_name || 'System Auto-Workflow'} ({h.changed_by_role || 'SYSTEM'})
                     </span>
-                    <span className="text-[10px] text-slate-500">
+                    <span className="text-[10px] text-fg-muted">
                       {new Date(h.created_at).toLocaleString()}
                     </span>
                   </div>
-                  <div className="text-cyan-400/90 font-medium mt-0.5">
+                  <div className="text-primary/90 font-medium mt-0.5">
                     Transitioned to: <span className="font-bold">{h.to_status}</span>
                   </div>
                   {h.remarks && (
-                    <div className="text-slate-300 mt-1 bg-slate-900/80 p-2 rounded-lg border border-slate-800/50">
+                    <div className="text-fg-secondary mt-1 bg-card/80 p-2 rounded-lg border border-line/50">
                       "{h.remarks}"
                     </div>
                   )}
