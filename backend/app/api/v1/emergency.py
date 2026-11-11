@@ -1,8 +1,9 @@
 from typing import List, Optional
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, Response
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.pagination import Page, page_params, paginate
 from app.core.database import get_db
 from app.core.permissions import RequireRole
 from app.models.user import User, RoleEnum
@@ -37,19 +38,20 @@ def serialize_emergency(e: EmergencyService) -> EmergencyServiceResponse:
 
 @router.get("", response_model=List[EmergencyServiceResponse])
 async def list_emergency_services(
+    response: Response,
     category: Optional[str] = None,
     ward_id: Optional[str] = None,
+    page: Page = Depends(page_params(default_limit=200, max_limit=200)),
     db: AsyncSession = Depends(get_db)
 ):
     """Public verified emergency contacts and live readiness indicators."""
-    stmt = select(EmergencyService).order_by(EmergencyService.category.asc())
+    stmt = select(EmergencyService).order_by(EmergencyService.category.asc(), EmergencyService.id.asc())
     if category:
         stmt = stmt.where(EmergencyService.category.ilike(f"%{category}%"))
     if ward_id:
         stmt = stmt.where(EmergencyService.ward_id == ward_id)
 
-    result = await db.execute(stmt)
-    services = result.scalars().all()
+    services = await paginate(db, stmt, page, response)
     return [serialize_emergency(s) for s in services]
 
 

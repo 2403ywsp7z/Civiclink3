@@ -1,8 +1,9 @@
 from typing import List
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, Response
 from sqlalchemy import select, desc
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.pagination import Page, page_params, paginate
 from app.core.database import get_db
 from app.core.permissions import get_current_user
 from app.models.user import User
@@ -14,12 +15,17 @@ router = APIRouter(prefix="/notifications", tags=["Notifications"])
 
 @router.get("", response_model=List[NotificationResponse])
 async def get_my_notifications(
+    response: Response,
+    page: Page = Depends(page_params(default_limit=50, max_limit=100)),
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
-    stmt = select(Notification).where(Notification.user_id == current_user.id).order_by(desc(Notification.created_at)).limit(50)
-    result = await db.execute(stmt)
-    return result.scalars().all()
+    stmt = (
+        select(Notification)
+        .where(Notification.user_id == current_user.id)
+        .order_by(desc(Notification.created_at), desc(Notification.id))
+    )
+    return await paginate(db, stmt, page, response)
 
 
 @router.patch("/{notification_id}/read")

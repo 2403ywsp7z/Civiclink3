@@ -1,13 +1,15 @@
 from typing import Dict, Any, List, Optional
 from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy import select, func, and_, extract
+from sqlalchemy import select, func, and_, extract, false
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
+from app.core.complaint_scope import complaint_scope_filter
 from app.core.permissions import get_current_user
 from app.models.user import User, RoleEnum
-from app.models.ward import Ward
+from app.models.ward import Department, Ward
+from app.models.municipal import CitizenFeedback
 from app.models.complaint import Complaint, ComplaintStatusEnum, ComplaintCategoryEnum, ComplaintPriorityEnum
 from app.models.project import Project, ProjectStatusEnum
 from app.schemas.municipal import AnalyticsSummaryResponse
@@ -276,4 +278,152 @@ async def get_pothole_analytics(
         "by_ward": by_ward,
         "monthly_trend": monthly_trend,
         "note": "AI/computer vision verification: MANUAL ASSESSMENT (AI Vision not connected). Severity mapped from complaint priority field.",
+    }
+
+
+# --------------------------------------------------------------------------- #
+# Department workload, monthly trends and feedback metrics.
+#
+# Every complaint figure is restricted by complaint_scope_filter, the same
+# rule set the complaint endpoints use, so analytics can never reveal counts
+# for complaints the caller could not open. Statistics with no underlying data
+# are None, never a placeholder.
+# --------------------------------------------------------------------------- #
+
+CLOSED_STATUSES = (ComplaintStatusEnum.RESOLVED, ComplaintStatusEnum.CLOSED)
+INACTIVE_STATUSES = CLOSED_STATUSES + (ComplaintStatusEnum.REJECTED,)
+
+
+def _as_utc(dt: Optional[datetime]) -> Optional[datetime]:
+    """SQLite returns naive datetimes; stored values are UTC."""
+    if dt is None:
+        return None
+    return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+
+
+def _resolution_hours(c: Complaint) -> Optional[float]:
+    created, resolved = _as_utc(c.created_at), _as_utc(c.resolved_at)
+    if not created or not resolved:
+        return None
+    hours = (resolved - created).total_seconds() / 3600.0
+    return hours if hours > 0 else None
+
+
+def _avg(values: List[float]) -> Optional[float]:
+    return round(sum(values) / len(values), 1) if values else None
+
+
+async def _scoped_complaints(db: AsyncSession, user: User, ward_id: Optional[str]) -> List[Complaint]:
+    stmt = select(Complaint).where(complaint_scope_filter(user))
+    if ward_id:
+        stmt = stmt.where(Complaint.ward_id == ward_id)  # can only narrow the scope
+    return list((await db.execute(stmt)).scalars().all())
+
+
+@router.get("/departments")
+async def get_department_workload(
+    ward_id: Optional[str] = None,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Complaint workload per department within the caller's scope.
+
+    Complaints with no department are reported in a separate row
+    (department_id = None) rather than being dropped.
+    """
+    complaints = await _scoped_complaints(db, current_user, ward_id)
+    dept_ids = {c.department_id for c in complaints if c.department_id}
+    names: Dict[str, Department] = {}
+    if dept_ids:
+        rows = await db.execute(select(Department).where(Department.id.in_(dept_ids)))
+        names = {d.id: d for d in rows.scalars().all()}
+
+    groups: Dict[Optional[str], List[Complaint]] = {}
+    for c in complaints:
+        groups.setdefault(c.department_id, []).append(c)
+
+    result = []
+    for dept_id, items in groups.items():
+        hours = [h for h in (_resolution_hours(c) for c in items) if h is not None]
+        dept = names.get(dept_id) if dept_id else None
+        result.append({
+            "department_id": dept_id,
+            "department_code": dept.code if dept else None,
+            "department_name": dept.name if dept else None,
+            "total": len(items),
+            "open": sum(1 for c in items if c.status not in INACTIVE_STATUSES),
+            "resolved": sum(1 for c in items if c.status in CLOSED_STATUSES),
+            "rejected": sum(1 for c in items if c.status == ComplaintStatusEnum.REJECTED),
+            "avg_resolution_hours": _avg(hours),
+            "resolution_time_sample_count": len(hours),
+        })
+    # Busiest first; the unassigned row sorts by its own counts like any other.
+    result.sort(key=lambda r: (-r["open"], -r["total"], r["department_name"] or "~"))
+    return {"departments": result, "total_complaints": len(complaints)}
+
+
+@router.get("/trends")
+async def get_monthly_trends(
+    months: int = Query(12, ge=1, le=24),
+    ward_id: Optional[str] = None,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Per calendar month (UTC), oldest first: complaints filed (by created_at)
+    and complaints resolved (by resolved_at) within the caller's scope."""
+    complaints = await _scoped_complaints(db, current_user, ward_id)
+    now = datetime.now(timezone.utc)
+    trend = []
+    for months_back in range(months - 1, -1, -1):
+        start, end = _month_window(now, months_back)
+        filed = [c for c in complaints if start <= _as_utc(c.created_at) < end]
+        resolved = [c for c in complaints if c.resolved_at and start <= _as_utc(c.resolved_at) < end]
+        hours = [h for h in (_resolution_hours(c) for c in resolved) if h is not None]
+        trend.append({
+            "month": start.strftime("%Y-%m"),
+            "label": start.strftime("%b %Y"),
+            "filed": len(filed),
+            "resolved": len(resolved),
+            "avg_resolution_hours": _avg(hours),
+        })
+    return {"months": trend}
+
+
+def _rating_stats(ratings: List[int]) -> Dict[str, Any]:
+    return {
+        "count": len(ratings),
+        "average": round(sum(ratings) / len(ratings), 2) if ratings else None,
+        "distribution": {str(star): sum(1 for r in ratings if r == star) for star in range(1, 6)},
+    }
+
+
+@router.get("/feedback")
+async def get_feedback_metrics(
+    ward_id: Optional[str] = None,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Only ratings citizens actually gave:
+    - complaint_ratings: Complaint.citizen_rating on complaints in the caller's scope
+      (complaints without a rating are not counted);
+    - public_feedback: ratings on public CitizenFeedback entries (already public
+      via GET /feedback). A Nagar Sevak sees only their own ward, and nothing
+      if they have no ward.
+    """
+    complaints = await _scoped_complaints(db, current_user, ward_id)
+    complaint_ratings = [c.citizen_rating for c in complaints if c.citizen_rating is not None]
+
+    fb_stmt = select(CitizenFeedback.rating).where(CitizenFeedback.is_public == True)  # noqa: E712
+    if current_user.role == RoleEnum.NAGAR_SEVAK:
+        if not current_user.ward_id or (ward_id and ward_id != current_user.ward_id):
+            fb_stmt = fb_stmt.where(false())
+        else:
+            fb_stmt = fb_stmt.where(CitizenFeedback.ward_id == current_user.ward_id)
+    elif ward_id:
+        fb_stmt = fb_stmt.where(CitizenFeedback.ward_id == ward_id)
+    feedback_ratings = list((await db.execute(fb_stmt)).scalars().all())
+
+    return {
+        "complaint_ratings": _rating_stats(complaint_ratings),
+        "public_feedback": _rating_stats(feedback_ratings),
     }

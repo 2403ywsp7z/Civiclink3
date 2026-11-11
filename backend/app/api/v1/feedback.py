@@ -1,9 +1,10 @@
 from typing import List, Optional
 from datetime import datetime, timezone
-from fastapi import APIRouter, Depends, HTTPException, status, Query
+from fastapi import APIRouter, Depends, HTTPException, status, Query, Response
 from sqlalchemy import select, desc
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.pagination import Page, page_params, paginate
 from app.core.database import get_db
 from app.core.permissions import get_current_user, RequireRole
 from app.models.user import User, RoleEnum
@@ -38,20 +39,23 @@ def serialize_feedback(f: CitizenFeedback) -> CitizenFeedbackResponse:
 
 @router.get("", response_model=List[CitizenFeedbackResponse])
 async def list_feedback(
+    response: Response,
     ward_id: Optional[str] = None,
     category: Optional[str] = None,
-    limit: int = Query(50, ge=1, le=100),
+    page: Page = Depends(page_params(default_limit=50, max_limit=100)),
     db: AsyncSession = Depends(get_db)
 ):
-    stmt = select(CitizenFeedback).where(CitizenFeedback.is_public == True).order_by(desc(CitizenFeedback.created_at))
+    stmt = (
+        select(CitizenFeedback)
+        .where(CitizenFeedback.is_public == True)
+        .order_by(desc(CitizenFeedback.created_at), desc(CitizenFeedback.id))
+    )
     if ward_id:
         stmt = stmt.where(CitizenFeedback.ward_id == ward_id)
     if category:
         stmt = stmt.where(CitizenFeedback.category == category)
 
-    stmt = stmt.limit(limit)
-    result = await db.execute(stmt)
-    feedbacks = result.scalars().all()
+    feedbacks = await paginate(db, stmt, page, response)
     return [serialize_feedback(f) for f in feedbacks]
 
 

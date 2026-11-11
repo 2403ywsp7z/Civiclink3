@@ -1,9 +1,10 @@
 from typing import List, Optional
 from datetime import datetime, timezone
-from fastapi import APIRouter, Depends, HTTPException, status, Query
+from fastapi import APIRouter, Depends, HTTPException, status, Query, Response
 from sqlalchemy import select, and_, or_, desc
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.pagination import Page, page_params, paginate
 from app.core.database import get_db
 from app.core.permissions import get_current_user, RequireRole
 from app.models.user import User, RoleEnum
@@ -41,10 +42,11 @@ def serialize_announcement(a: Announcement) -> AnnouncementResponse:
 
 @router.get("", response_model=List[AnnouncementResponse])
 async def list_announcements(
+    response: Response,
     ward_id: Optional[str] = None,
     department_id: Optional[str] = None,
     priority: Optional[AnnouncementPriorityEnum] = None,
-    limit: int = Query(50, ge=1, le=100),
+    page: Page = Depends(page_params(default_limit=50, max_limit=100)),
     db: AsyncSession = Depends(get_db)
 ):
     """Public listing of published municipal announcements (citywide + ward-specific)."""
@@ -58,9 +60,8 @@ async def list_announcements(
     if priority:
         stmt = stmt.where(Announcement.priority == priority)
 
-    stmt = stmt.order_by(desc(Announcement.is_pinned), desc(Announcement.publish_date)).limit(limit)
-    result = await db.execute(stmt)
-    announcements = result.scalars().all()
+    stmt = stmt.order_by(desc(Announcement.is_pinned), desc(Announcement.publish_date), desc(Announcement.id))
+    announcements = await paginate(db, stmt, page, response)
     return [serialize_announcement(a) for a in announcements]
 
 

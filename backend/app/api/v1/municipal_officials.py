@@ -1,8 +1,9 @@
 from typing import List, Optional
-from fastapi import APIRouter, Depends, HTTPException, status, Query
+from fastapi import APIRouter, Depends, HTTPException, status, Query, Response
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.pagination import Page, page_params, paginate
 from app.core.database import get_db
 from app.core.permissions import RequireRole
 from app.models.user import User, RoleEnum
@@ -15,13 +16,17 @@ router = APIRouter(prefix="/municipal-officials", tags=["Municipal Directory"])
 
 @router.get("", response_model=List[MunicipalOfficialResponse])
 async def list_officials(
+    response: Response,
     ward_id: Optional[str] = None,
     designation: Optional[str] = None,
     is_elected: Optional[bool] = None,
+    page: Page = Depends(page_params(default_limit=200, max_limit=200)),
     db: AsyncSession = Depends(get_db)
 ):
     """Transparent public directory of municipal leaders, Nagar Sevaks, and department heads."""
-    stmt = select(MunicipalOfficial).order_by(MunicipalOfficial.is_elected.desc(), MunicipalOfficial.name.asc())
+    stmt = select(MunicipalOfficial).order_by(
+        MunicipalOfficial.is_elected.desc(), MunicipalOfficial.name.asc(), MunicipalOfficial.id.asc()
+    )
     if ward_id:
         stmt = stmt.where(MunicipalOfficial.ward_id == ward_id)
     if designation:
@@ -29,8 +34,7 @@ async def list_officials(
     if is_elected is not None:
         stmt = stmt.where(MunicipalOfficial.is_elected == is_elected)
 
-    result = await db.execute(stmt)
-    return result.scalars().all()
+    return await paginate(db, stmt, page, response)
 
 
 @router.post("", response_model=MunicipalOfficialResponse, status_code=status.HTTP_201_CREATED)

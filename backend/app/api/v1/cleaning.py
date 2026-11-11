@@ -1,9 +1,10 @@
 from typing import List, Optional
 from datetime import date
-from fastapi import APIRouter, Depends, HTTPException, status, Query
+from fastapi import APIRouter, Depends, HTTPException, status, Query, Response
 from sqlalchemy import select, desc
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.pagination import Page, page_params, paginate
 from app.core.database import get_db
 from app.core.permissions import RequireRole
 from app.models.user import User, RoleEnum
@@ -37,20 +38,19 @@ def serialize_cleaning(c: CleaningSchedule) -> CleaningScheduleResponse:
 
 @router.get("", response_model=List[CleaningScheduleResponse])
 async def list_cleaning_schedules(
+    response: Response,
     ward_id: Optional[str] = None,
     schedule_date: Optional[date] = None,
-    limit: int = Query(50, ge=1, le=100),
+    page: Page = Depends(page_params(default_limit=50, max_limit=100)),
     db: AsyncSession = Depends(get_db)
 ):
-    stmt = select(CleaningSchedule).order_by(CleaningSchedule.schedule_date.asc())
+    stmt = select(CleaningSchedule).order_by(CleaningSchedule.schedule_date.asc(), CleaningSchedule.id.asc())
     if ward_id:
         stmt = stmt.where(CleaningSchedule.ward_id == ward_id)
     if schedule_date:
         stmt = stmt.where(CleaningSchedule.schedule_date == schedule_date)
 
-    stmt = stmt.limit(limit)
-    result = await db.execute(stmt)
-    schedules = result.scalars().all()
+    schedules = await paginate(db, stmt, page, response)
     return [serialize_cleaning(s) for s in schedules]
 
 
