@@ -50,6 +50,8 @@ E2E_USERS = {
     "engineer": RoleEnum.ENGINEER,
     "contractor": RoleEnum.CONTRACTOR,
     "admin": RoleEnum.ADMIN,
+    # Used only by the password-change test, so the others keep their password.
+    "profile": RoleEnum.CITIZEN,
 }
 
 

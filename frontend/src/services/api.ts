@@ -150,6 +150,14 @@ class ApiClient {
     return this.request<User>('/auth/me');
   }
 
+  /** Requires the current password. Does not end other sessions (the backend has no token revocation). */
+  async changePassword(oldPassword: string, newPassword: string): Promise<{ message: string }> {
+    return this.request<{ message: string }>('/auth/change-password', {
+      method: 'POST',
+      body: JSON.stringify({ old_password: oldPassword, new_password: newPassword }),
+    });
+  }
+
   async logout(): Promise<void> {
     try {
       await this.request('/auth/logout', { method: 'POST' });
