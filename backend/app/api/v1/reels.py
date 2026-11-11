@@ -216,11 +216,13 @@ async def moderate_reel(
 
     return serialize_reel(reel, current_user.id)
 
+@router.post("/{reel_id}/view")
 async def register_reel_view(reel_id: str, db: AsyncSession = Depends(get_db)):
     stmt = select(DevelopmentReel).where(DevelopmentReel.id == reel_id)
     result = await db.execute(stmt)
     reel = result.scalars().first()
-    if not reel:
+    # Only published reels are publicly viewable, so only they count views.
+    if not reel or not reel.is_published:
         raise HTTPException(status_code=404, detail="Reel not found.")
 
     reel.views_count += 1

@@ -147,3 +147,22 @@ class ComplaintDetailResponse(ComplaintResponse):
     evidence: List[ComplaintEvidenceResponse] = []
     status_history: List[ComplaintStatusHistoryResponse] = []
     comments: List[ComplaintCommentResponse] = []
+
+
+class ComplaintGeoPoint(BaseModel):
+    """Map marker returned by /complaints/nearby/geo.
+
+    Public fields (location, category, status) are always present. The
+    identifying fields are filled only when the caller is authorized for that
+    complaint. Citizen names and contact details are never included here.
+    """
+    id: str
+    category: ComplaintCategoryEnum
+    status: ComplaintStatusEnum
+    latitude: float
+    longitude: float
+    ward_number: Optional[int] = None
+    in_scope: bool = False
+    tracking_number: Optional[str] = None
+    title: Optional[str] = None
+    created_at: Optional[datetime] = None

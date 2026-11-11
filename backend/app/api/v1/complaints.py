@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.core.permissions import get_current_user
+from app.core.complaint_scope import complaint_scope_filter, can_access_complaint
 from app.models.user import User, RoleEnum
 from app.models.ward import Ward, Department
 from app.models.complaint import (
@@ -19,7 +20,8 @@ from app.models.municipal import Notification
 from app.schemas.complaint import (
     ComplaintCreate, ComplaintStatusUpdate, CitizenRatingUpdate,
     ComplaintCommentCreate, ComplaintResponse, ComplaintDetailResponse,
-    ComplaintEvidenceResponse, ComplaintStatusHistoryResponse, ComplaintCommentResponse
+    ComplaintEvidenceResponse, ComplaintStatusHistoryResponse, ComplaintCommentResponse,
+    ComplaintGeoPoint,
 )
 from app.services.audit import audit_logger
 from app.services.evidence_verification import evidence_verifier
@@ -77,7 +79,9 @@ def serialize_complaint(c: Complaint) -> ComplaintResponse:
     )
 
 
-def serialize_complaint_detail(c: Complaint) -> ComplaintDetailResponse:
+def serialize_complaint_detail(c: Complaint, viewer: Optional[User] = None) -> ComplaintDetailResponse:
+    # Internal (staff-only) comments are never sent to citizens.
+    hide_internal = viewer is not None and viewer.role == RoleEnum.CITIZEN
     base = serialize_complaint(c)
     
     evidence_list = [
@@ -121,6 +125,7 @@ def serialize_complaint_detail(c: Complaint) -> ComplaintDetailResponse:
             is_internal=comm.is_internal,
             created_at=comm.created_at,
         ) for comm in (c.comments or [])
+        if not (hide_internal and comm.is_internal)
     ]
 
     return ComplaintDetailResponse(
@@ -146,45 +151,15 @@ async def list_complaints(
 ):
     """
     List complaints with scope-based authorization filters applied in database query:
-    - Citizen: only own complaints (unless scope='nearby')
-    - Nagar Sevak: only assigned ward complaints
-    - Officer: only assigned department/ward complaints
-    - Engineer: only assigned complaints
-    - Admin: all complaints
+    rules live in app.core.complaint_scope.complaint_scope_filter.
     """
     stmt = select(Complaint).order_by(desc(Complaint.created_at))
 
-    # Apply strict RBAC and Scope filtering
-    if current_user.role == RoleEnum.CITIZEN:
-        if scope == "nearby" and current_user.ward_id:
-            stmt = stmt.where(Complaint.ward_id == current_user.ward_id)
-        else:
-            stmt = stmt.where(Complaint.citizen_id == current_user.id)
-
-    elif current_user.role == RoleEnum.NAGAR_SEVAK:
-        if current_user.ward_id:
-            stmt = stmt.where(Complaint.ward_id == current_user.ward_id)
-
-    elif current_user.role == RoleEnum.OFFICER:
-        filters = []
-        if current_user.department_id:
-            filters.append(Complaint.department_id == current_user.department_id)
-        if current_user.ward_id:
-            filters.append(Complaint.ward_id == current_user.ward_id)
-        if filters:
-            stmt = stmt.where(or_(*filters))
-
-    elif current_user.role == RoleEnum.ENGINEER:
-        stmt = stmt.where(
-            or_(
-                Complaint.assigned_engineer_id == current_user.id,
-                Complaint.department_id == current_user.department_id
-            )
-        )
-
-    elif current_user.role == RoleEnum.CONTRACTOR:
-        if current_user.ward_id:
-            stmt = stmt.where(Complaint.ward_id == current_user.ward_id)
+    # Strict RBAC scope filtering (see app/core/complaint_scope.py).
+    # The old citizen scope='nearby' branch returned other citizens' full
+    # records (including names); public map data now comes only from
+    # /complaints/nearby/geo, which returns minimal fields.
+    stmt = stmt.where(complaint_scope_filter(current_user))
 
     # Optional query filters (Admin or allowed scopes)
     if status_filter:
@@ -214,17 +189,23 @@ async def list_complaints(
     return [serialize_complaint(c) for c in complaints]
 
 
-@router.get("/nearby/geo", response_model=List[ComplaintResponse])
+@router.get("/nearby/geo", response_model=List[ComplaintGeoPoint])
 async def get_nearby_complaints(
-    lat: float = Query(...),
-    lon: float = Query(...),
+    lat: float = Query(..., ge=-90, le=90),
+    lon: float = Query(..., ge=-180, le=180),
     radius_km: float = Query(5.0, ge=0.5, le=25.0),
     limit: int = Query(30, ge=1, le=50),
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
-    """Retrieve nearby civic complaints within geographic radius."""
-    # Approx bounding box calculation
+    """Complaint markers within a radius.
+
+    - Citizens get every complaint in the radius, but only public fields
+      (location, category, status); their own complaints also carry the
+      tracking number and title.
+    - All other roles get only complaints inside their scope.
+    - No response ever contains citizen names or contact details.
+    """
     deg_lat = radius_km / 111.0
     deg_lon = radius_km / (111.0 * 0.9)  # approx for mid-latitudes
 
@@ -233,11 +214,28 @@ async def get_nearby_complaints(
             Complaint.latitude.between(lat - deg_lat, lat + deg_lat),
             Complaint.longitude.between(lon - deg_lon, lon + deg_lon),
         )
-    ).order_by(desc(Complaint.created_at)).limit(limit)
+    )
+    if current_user.role != RoleEnum.CITIZEN:
+        stmt = stmt.where(complaint_scope_filter(current_user))
+    stmt = stmt.order_by(desc(Complaint.created_at)).limit(limit)
 
     result = await db.execute(stmt)
-    complaints = result.scalars().all()
-    return [serialize_complaint(c) for c in complaints]
+    points = []
+    for c in result.scalars().all():
+        authorized = can_access_complaint(current_user, c)
+        points.append(ComplaintGeoPoint(
+            id=c.id,
+            category=c.category,
+            status=c.status,
+            latitude=c.latitude,
+            longitude=c.longitude,
+            ward_number=c.ward.ward_number if c.ward else None,
+            in_scope=authorized,
+            tracking_number=c.tracking_number if authorized else None,
+            title=c.title if authorized else None,
+            created_at=c.created_at if authorized else None,
+        ))
+    return points
 
 
 @router.get("/check-duplicate", response_model=dict)
@@ -507,13 +505,11 @@ async def get_complaint_detail(
     if not complaint:
         raise HTTPException(status_code=404, detail="Complaint not found.")
 
-    # Scope validation
-    if current_user.role == RoleEnum.CITIZEN and complaint.citizen_id != current_user.id:
+    # Scope validation (all roles, see app/core/complaint_scope.py)
+    if not can_access_complaint(current_user, complaint):
         raise HTTPException(status_code=403, detail="You are not authorized to view this complaint.")
-    if current_user.role == RoleEnum.NAGAR_SEVAK and current_user.ward_id and complaint.ward_id != current_user.ward_id:
-        raise HTTPException(status_code=403, detail="Access denied: Complaint outside your assigned ward.")
 
-    return serialize_complaint_detail(complaint)
+    return serialize_complaint_detail(complaint, current_user)
 
 
 @router.patch("/{complaint_id}/status", response_model=ComplaintDetailResponse)
@@ -538,33 +534,9 @@ async def update_complaint_status(
     if not complaint:
         raise HTTPException(status_code=404, detail="Complaint not found.")
 
-    # Scope check: Citizen must own the complaint
-    if current_user.role == RoleEnum.CITIZEN and complaint.citizen_id != current_user.id:
-        raise HTTPException(status_code=403, detail="You can only update your own complaints.")
-
-    # Scope check: Nagar Sevak restricted to assigned ward
-    if current_user.role == RoleEnum.NAGAR_SEVAK and current_user.ward_id and complaint.ward_id != current_user.ward_id:
-        raise HTTPException(status_code=403, detail="Cannot update complaints from another ward.")
-
-    # GAP 1 FIX: Engineer scope check — must be assigned to complaint or same department
-    if current_user.role == RoleEnum.ENGINEER:
-        is_assigned_engineer = complaint.assigned_engineer_id == current_user.id
-        is_dept_match = (current_user.department_id and complaint.department_id == current_user.department_id)
-        if not is_assigned_engineer and not is_dept_match:
-            raise HTTPException(
-                status_code=403,
-                detail="You are not assigned to this complaint. Access denied."
-            )
-
-    # GAP 1 FIX: Officer scope check — must match department or ward
-    if current_user.role == RoleEnum.OFFICER:
-        is_dept_match = (current_user.department_id and complaint.department_id == current_user.department_id)
-        is_ward_match = (current_user.ward_id and complaint.ward_id == current_user.ward_id)
-        if not is_dept_match and not is_ward_match:
-            raise HTTPException(
-                status_code=403,
-                detail="This complaint is outside your department/ward scope."
-            )
+    # Scope check for every role (see app/core/complaint_scope.py)
+    if not can_access_complaint(current_user, complaint):
+        raise HTTPException(status_code=403, detail="This complaint is outside your assigned scope.")
 
     old_status = complaint.status
     complaint.status = payload.status
@@ -651,7 +623,7 @@ async def update_complaint_status(
         new_state={"status": payload.status.value, "remarks": payload.remarks}
     )
 
-    return serialize_complaint_detail(complaint)
+    return serialize_complaint_detail(complaint, current_user)
 
 
 @router.post("/{complaint_id}/rating", response_model=ComplaintDetailResponse)
@@ -695,7 +667,7 @@ async def submit_citizen_rating(
     await db.commit()
     await db.refresh(complaint)
 
-    return serialize_complaint_detail(complaint)
+    return serialize_complaint_detail(complaint, current_user)
 
 
 @router.post("/{complaint_id}/comments", response_model=ComplaintCommentResponse)
@@ -712,40 +684,9 @@ async def add_complaint_comment(
     if not complaint:
         raise HTTPException(status_code=404, detail="Complaint not found.")
 
-    # GAP 2 FIX: Enforce comment scope — only authorized parties can comment
-    if current_user.role == RoleEnum.CITIZEN:
-        # Citizens can only comment on their own complaints
-        if complaint.citizen_id != current_user.id:
-            raise HTTPException(
-                status_code=403,
-                detail="You can only comment on your own complaints."
-            )
-    elif current_user.role == RoleEnum.NAGAR_SEVAK:
-        # Nagar Sevak can only comment on ward complaints
-        if current_user.ward_id and complaint.ward_id != current_user.ward_id:
-            raise HTTPException(
-                status_code=403,
-                detail="You can only comment on complaints within your assigned ward."
-            )
-    elif current_user.role == RoleEnum.ENGINEER:
-        # Engineer can only comment on assigned/dept complaints
-        is_assigned = complaint.assigned_engineer_id == current_user.id
-        is_dept = current_user.department_id and complaint.department_id == current_user.department_id
-        if not is_assigned and not is_dept:
-            raise HTTPException(
-                status_code=403,
-                detail="You are not assigned to this complaint."
-            )
-    elif current_user.role == RoleEnum.OFFICER:
-        # Officer can only comment on dept/ward complaints
-        is_dept = current_user.department_id and complaint.department_id == current_user.department_id
-        is_ward = current_user.ward_id and complaint.ward_id == current_user.ward_id
-        if not is_dept and not is_ward:
-            raise HTTPException(
-                status_code=403,
-                detail="This complaint is outside your department/ward scope."
-            )
-    # ADMIN and CONTRACTOR have unrestricted comment access
+    # Comment scope: same rules as viewing (see app/core/complaint_scope.py)
+    if not can_access_complaint(current_user, complaint):
+        raise HTTPException(status_code=403, detail="This complaint is outside your assigned scope.")
 
     new_comment = ComplaintComment(
         complaint_id=complaint.id,
