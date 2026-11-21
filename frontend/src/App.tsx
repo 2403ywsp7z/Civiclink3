@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { lazy } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { ThemeProvider } from './context/ThemeContext';
 import { AuthProvider } from './context/AuthContext';
@@ -7,21 +7,21 @@ import { AppShell } from './components/layout/AppShell';
 import { PublicLayout } from './components/layout/PublicLayout';
 import { AdaptiveLayout, HomeRoute, NotFoundPage, PublicOnly } from './routes/guards';
 import { RequireAuth, RequireRole } from './routes/ProtectedRoute';
-import { LandingPage } from './pages/LandingPage';
-import { AuthPage } from './pages/AuthPage';
-import { ProfilePage } from './pages/ProfilePage';
-import { CitizenDashboard } from './pages/citizen/CitizenDashboard';
-import { NagarSevakDashboard } from './pages/nagarsevak/NagarSevakDashboard';
-import { OfficerDashboard } from './pages/officer/OfficerDashboard';
-import { EngineerDashboard } from './pages/engineer/EngineerDashboard';
-import { ContractorDashboard } from './pages/contractor/ContractorDashboard';
-import { AdminDashboard } from './pages/admin/AdminDashboard';
-import { PublicProjectsPage } from './pages/PublicProjectsPage';
-import { DevelopmentReelViewer } from './components/reels/DevelopmentReelViewer';
-import { PublicAnnouncementsPage } from './pages/PublicAnnouncementsPage';
-import { PublicEmergencyPage } from './pages/PublicEmergencyPage';
-import { PublicDirectoryPage } from './pages/PublicDirectoryPage';
-import { CleaningSchedulePage } from './pages/CleaningSchedulePage';
+const LandingPage = lazy(() => import('./pages/LandingPage').then((m) => ({ default: m.LandingPage })));
+const AuthPage = lazy(() => import('./pages/AuthPage').then((m) => ({ default: m.AuthPage })));
+const ProfilePage = lazy(() => import('./pages/ProfilePage').then((m) => ({ default: m.ProfilePage })));
+const CitizenDashboard = lazy(() => import('./pages/citizen/CitizenDashboard').then((m) => ({ default: m.CitizenDashboard })));
+const NagarSevakDashboard = lazy(() => import('./pages/nagarsevak/NagarSevakDashboard').then((m) => ({ default: m.NagarSevakDashboard })));
+const OfficerDashboard = lazy(() => import('./pages/officer/OfficerDashboard').then((m) => ({ default: m.OfficerDashboard })));
+const EngineerDashboard = lazy(() => import('./pages/engineer/EngineerDashboard').then((m) => ({ default: m.EngineerDashboard })));
+const ContractorDashboard = lazy(() => import('./pages/contractor/ContractorDashboard').then((m) => ({ default: m.ContractorDashboard })));
+const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard').then((m) => ({ default: m.AdminDashboard })));
+const PublicProjectsPage = lazy(() => import('./pages/PublicProjectsPage').then((m) => ({ default: m.PublicProjectsPage })));
+const DevelopmentReelViewer = lazy(() => import('./components/reels/DevelopmentReelViewer').then((m) => ({ default: m.DevelopmentReelViewer })));
+const PublicAnnouncementsPage = lazy(() => import('./pages/PublicAnnouncementsPage').then((m) => ({ default: m.PublicAnnouncementsPage })));
+const PublicEmergencyPage = lazy(() => import('./pages/PublicEmergencyPage').then((m) => ({ default: m.PublicEmergencyPage })));
+const PublicDirectoryPage = lazy(() => import('./pages/PublicDirectoryPage').then((m) => ({ default: m.PublicDirectoryPage })));
+const CleaningSchedulePage = lazy(() => import('./pages/CleaningSchedulePage').then((m) => ({ default: m.CleaningSchedulePage })));
 
 const ReelsPage: React.FC = () => (
   <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">

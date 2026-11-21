@@ -9,12 +9,9 @@ from app.core.database import Base
 
 
 class RoleEnum(str, PyEnum):
-    CITIZEN = "CITIZEN"
-    NAGAR_SEVAK = "NAGAR_SEVAK"
-    OFFICER = "OFFICER"
-    ENGINEER = "ENGINEER"
-    CONTRACTOR = "CONTRACTOR"
     ADMIN = "ADMIN"
+    NAGAR_SEVAK = "NAGAR_SEVAK"
+    CONSTRUCTION = "CONSTRUCTION"
 
 
 class PermissionEnum(str, PyEnum):

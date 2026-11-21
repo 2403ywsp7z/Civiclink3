@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Outlet, useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
+import { RouteContent } from './RouteContent';
 import { X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
@@ -121,7 +122,7 @@ export const AppShell: React.FC<{ children?: React.ReactNode }> = ({ children })
           toggleRef={toggleRef}
         />
         <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
-          {children ?? <Outlet />}
+          <RouteContent>{children}</RouteContent>
         </main>
       </div>
     </div>

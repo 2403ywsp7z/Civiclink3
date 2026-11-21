@@ -44,8 +44,14 @@ export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ childr
   useEffect(() => {
     if (isAuthenticated) {
       fetchNotifications();
-      const interval = setInterval(fetchNotifications, 15000);
-      return () => clearInterval(interval);
+      // Poll only while the tab is visible; catch up as soon as it is shown again.
+      const interval = setInterval(() => { if (!document.hidden) fetchNotifications(); }, 15000);
+      const onVisible = () => { if (!document.hidden) fetchNotifications(); };
+      document.addEventListener('visibilitychange', onVisible);
+      return () => {
+        clearInterval(interval);
+        document.removeEventListener('visibilitychange', onVisible);
+      };
     }
     // Signed out: drop the previous user's notifications.
     setNotifications([]);

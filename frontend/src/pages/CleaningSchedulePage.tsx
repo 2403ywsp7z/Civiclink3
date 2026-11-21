@@ -1,40 +1,23 @@
-import React, { useState, useEffect } from 'react';
-import { CleaningSchedule, Ward } from '../types';
-import { api } from '../services/api';
+import React, { useState } from 'react';
+import { CleaningSchedule } from '../types';
+import { usePagedList } from '../hooks/usePagedList';
+import { useWards } from '../hooks/useWards';
+import { Pagination } from '../components/common/Pagination';
+import { SkeletonList } from '../components/common/Skeleton';
 import { LoadErrorBanner } from '../components/common/LoadErrorBanner';
 import { Calendar, Trash2, Clock, Phone, MapPin, CheckCircle, RefreshCw } from 'lucide-react';
 
+const PAGE_SIZE = 12;
+
 export const CleaningSchedulePage: React.FC = () => {
-  const [schedules, setSchedules] = useState<CleaningSchedule[]>([]);
-  const [wards, setWards] = useState<Ward[]>([]);
+  const { wards } = useWards();
   const [selectedWardId, setSelectedWardId] = useState<string>('');
-  const [isLoading, setIsLoading] = useState<boolean>(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
-
-  const fetchCleaning = async () => {
-    setIsLoading(true);
-    setLoadError(null);
-    try {
-      const [s, w] = await Promise.all([
-        api.getCleaningSchedules(selectedWardId || undefined),
-        api.getWards(),
-      ]);
-      setSchedules(s);
-      setWards(w);
-    } catch (e: any) {
-      setLoadError(e?.message || 'Request failed.');
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchCleaning();
-  }, [selectedWardId]);
+  const list = usePagedList<CleaningSchedule>('/cleaning', { ward_id: selectedWardId || undefined }, PAGE_SIZE);
+  const schedules = list.items;
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
-      <LoadErrorBanner message={loadError} onRetry={() => fetchCleaning()} />
+      <LoadErrorBanner message={list.error} onRetry={list.reload} />
       {/* Header Banner */}
       <div className="p-8 rounded-3xl bg-gradient-to-r from-card via-success/15 to-card border border-success/30 shadow-2xl flex flex-wrap items-center justify-between gap-6">
         <div>
@@ -69,12 +52,13 @@ export const CleaningSchedulePage: React.FC = () => {
 
       {/* Schedules Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {!isLoading && !loadError && schedules.length === 0 && (
+        {list.isLoading && <div className="col-span-full"><SkeletonList rows={3} label="Loading cleaning schedules" /></div>}
+        {!list.isLoading && !list.error && schedules.length === 0 && (
           <div className="col-span-full p-10 rounded-2xl bg-card/60 border border-line text-center text-xs text-fg-muted">
             No cleaning schedules have been published yet.
           </div>
         )}
-        {schedules.map((s) => (
+        {!list.isLoading && schedules.map((s) => (
           <div
             key={s.id}
             className="p-6 rounded-3xl bg-card/90 border border-line hover:border-success/40 shadow-xl space-y-4 transition-all"
@@ -116,6 +100,8 @@ export const CleaningSchedulePage: React.FC = () => {
           </div>
         ))}
       </div>
+      <Pagination page={list.page} pageCount={list.pageCount} total={list.total} pageSize={list.pageSize}
+        onPageChange={list.setPage} noun="schedules" />
     </div>
   );
 };

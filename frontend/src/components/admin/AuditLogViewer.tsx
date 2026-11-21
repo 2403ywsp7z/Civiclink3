@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { AuditLogItem } from '../../types';
-import { api } from '../../services/api';
+import { api, isAbortError } from '../../services/api';
+import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { LoadErrorBanner } from '../common/LoadErrorBanner';
 import { StatusBadge } from '../common/StatusBadge';
 import {
@@ -15,25 +16,24 @@ export const AuditLogViewer: React.FC = () => {
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  const fetchLogs = async () => {
-    setIsLoading(true);
-    setLoadError(null);
-    try {
-      const data = await api.getAuditLogs({
-        module: moduleFilter || undefined,
-        action: search || undefined,
-      });
-      setLogs(data);
-    } catch (e: any) {
-      setLoadError(e?.message || 'Request failed.');
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  const action = useDebouncedValue(search.trim(), 300);
+  const [nonce, setNonce] = useState(0);
+  const fetchLogs = () => setNonce((n) => n + 1);
 
   useEffect(() => {
-    fetchLogs();
-  }, [moduleFilter]);
+    const ctrl = new AbortController();
+    setIsLoading(true);
+    setLoadError(null);
+    api.withSignal(ctrl.signal)
+      .getAuditLogs({ module: moduleFilter || undefined, action: action || undefined })
+      .then((data) => { setLogs(data); setIsLoading(false); })
+      .catch((e) => {
+        if (isAbortError(e)) return;
+        setLoadError(e instanceof Error ? e.message : 'Request failed.');
+        setIsLoading(false);
+      });
+    return () => ctrl.abort();
+  }, [moduleFilter, action, nonce]);
 
   return (
     <div className="p-6 rounded-3xl bg-card/90 border border-primary/30 shadow-2xl space-y-6">
@@ -69,8 +69,19 @@ export const AuditLogViewer: React.FC = () => {
             <option value="cleaning">Cleaning</option>
           </select>
 
+          <label htmlFor="audit-search" className="sr-only">Search by action</label>
+          <input
+            id="audit-search"
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search action, e.g. LOGIN"
+            className="h-9 w-56 rounded-xl border border-line-strong bg-field px-3 text-xs text-fg placeholder:text-fg-muted outline-none focus:ring-2 focus:ring-focus"
+          />
           <button
+            type="button"
             onClick={fetchLogs}
+            aria-label="Refresh audit log"
             className="p-2 rounded-xl bg-card-muted text-fg-secondary hover:text-fg"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />

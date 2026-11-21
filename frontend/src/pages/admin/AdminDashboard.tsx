@@ -9,7 +9,7 @@ import { StatusBadge } from '../../components/common/StatusBadge';
 import { PermissionMatrixEditor } from '../../components/admin/PermissionMatrixEditor';
 import { AuditLogViewer } from '../../components/admin/AuditLogViewer';
 import { WardAnalyticsDashboard } from '../../components/analytics/WardAnalyticsDashboard';
-import { LiveCivicMap } from '../../components/maps/LiveCivicMap';
+import { LiveCivicMap } from '../../components/maps/LazyCivicMap';
 import { IntegrationStatusPanel } from '../../components/admin/IntegrationStatusPanel';
 import {
   ShieldAlert, Users, KeyRound, Activity, Database,

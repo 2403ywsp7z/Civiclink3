@@ -7,6 +7,35 @@ import {
 
 const API_BASE_URL = '/api/v1';
 
+interface ApiResult<T> {
+  data: T;
+  /** X-Total-Count from paginated endpoints, else null. */
+  total: number | null;
+}
+
+/** A page of results plus the total number of matching rows. */
+export interface Paged<T> {
+  items: T[];
+  total: number;
+}
+
+export const isAbortError = (err: unknown): boolean =>
+  err instanceof DOMException && err.name === 'AbortError';
+
+/** Reject with AbortError when `signal` aborts, without cancelling the shared promise. */
+function abortable<T>(promise: Promise<T>, signal?: AbortSignal | null): Promise<T> {
+  if (!signal) return promise;
+  if (signal.aborted) return Promise.reject(new DOMException('Aborted', 'AbortError'));
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = () => reject(new DOMException('Aborted', 'AbortError'));
+    signal.addEventListener('abort', onAbort, { once: true });
+    promise.then(
+      (v) => { signal.removeEventListener('abort', onAbort); resolve(v); },
+      (e) => { signal.removeEventListener('abort', onAbort); reject(e); },
+    );
+  });
+}
+
 /** Fired when a signed-in request fails authentication and the refresh token cannot renew it. */
 export const SESSION_EXPIRED_EVENT = 'civiclink:session-expired';
 
@@ -56,11 +85,54 @@ class ApiClient {
     localStorage.removeItem('civiclink_user');
   }
 
-  private async request<T>(
+  /**
+   * Bound to an AbortSignal: `api.withSignal(ctrl.signal).getWards()` makes
+   * every call on the returned client abortable, without changing method
+   * signatures. Aborted calls reject with an AbortError (see isAbortError).
+   */
+  constructor(private readonly signal?: AbortSignal) {}
+
+  withSignal(signal: AbortSignal): ApiClient {
+    return new ApiClient(signal);
+  }
+
+  /** Identical GETs in flight (same URL and token) share one network request. */
+  private static inflight = new Map<string, Promise<ApiResult<unknown>>>();
+
+  private request<T>(
     endpoint: string,
     options: RequestInit = {},
     opts: { ignoreSessionExpiry?: boolean } = {},
   ): Promise<T> {
+    return this.send<T>(endpoint, options, opts).then((r) => r.data);
+  }
+
+  private send<T>(
+    endpoint: string,
+    options: RequestInit = {},
+    opts: { ignoreSessionExpiry?: boolean } = {},
+  ): Promise<ApiResult<T>> {
+    const signal = options.signal ?? this.signal;
+    const method = (options.method ?? 'GET').toUpperCase();
+    if (method !== 'GET' || options.body) {
+      return this.execute<T>(endpoint, { ...options, signal }, opts);
+    }
+    const key = `${this.getAccessToken() ?? ''}|${endpoint}`;
+    let shared = ApiClient.inflight.get(key) as Promise<ApiResult<T>> | undefined;
+    if (!shared) {
+      // The shared request is not tied to any one caller's signal.
+      shared = this.execute<T>(endpoint, { ...options, signal: undefined }, opts)
+        .finally(() => ApiClient.inflight.delete(key));
+      ApiClient.inflight.set(key, shared);
+    }
+    return abortable(shared, signal);
+  }
+
+  private async execute<T>(
+    endpoint: string,
+    options: RequestInit = {},
+    opts: { ignoreSessionExpiry?: boolean } = {},
+  ): Promise<ApiResult<T>> {
     const token = this.getAccessToken();
     const headers: Record<string, string> = {
       ...(options.headers as Record<string, string>),
@@ -115,22 +187,32 @@ class ApiClient {
       throw new ApiError(response.status, detail);
     }
 
-    // Handle 204 No Content
+    const totalHeader = response.headers.get('X-Total-Count');
+    const total = totalHeader === null ? null : Number(totalHeader);
     if (response.status === 204) {
-      return {} as T;
+      return { data: {} as T, total };
     }
-
-    return response.json();
+    return { data: (await response.json()) as T, total };
   }
 
-  private refreshing: Promise<boolean> | null = null;
+  /** One page of a paginated list endpoint (body is a list, total in X-Total-Count). */
+  async getPage<T>(endpoint: string, page: { limit: number; offset: number }, params: Record<string, string | undefined> = {}): Promise<Paged<T>> {
+    const search = new URLSearchParams();
+    Object.entries(params).forEach(([k, v]) => { if (v) search.append(k, v); });
+    search.set('limit', String(page.limit));
+    search.set('offset', String(page.offset));
+    const res = await this.send<T[]>(`${endpoint}?${search.toString()}`);
+    return { items: res.data, total: res.total ?? res.data.length };
+  }
+
+  private static refreshing: Promise<boolean> | null = null;
 
   /** Concurrent 401s share one refresh request. */
   private tryRefreshToken(): Promise<boolean> {
-    if (!this.refreshing) {
-      this.refreshing = this.doRefresh().finally(() => { this.refreshing = null; });
+    if (!ApiClient.refreshing) {
+      ApiClient.refreshing = this.doRefresh().finally(() => { ApiClient.refreshing = null; });
     }
-    return this.refreshing;
+    return ApiClient.refreshing;
   }
 
   private async doRefresh(): Promise<boolean> {
@@ -208,8 +290,20 @@ class ApiClient {
   }
 
   // --- Wards & Departments ---
+  /** Reference lists change rarely: cached for 5 minutes per session. */
+  private static refCache = new Map<string, { at: number; data: unknown }>();
+
+  private cachedGet<T>(endpoint: string): Promise<T> {
+    const hit = ApiClient.refCache.get(endpoint);
+    if (hit && Date.now() - hit.at < 5 * 60_000) return abortable(Promise.resolve(hit.data as T), this.signal);
+    return this.request<T>(endpoint).then((data) => {
+      ApiClient.refCache.set(endpoint, { at: Date.now(), data });
+      return data;
+    });
+  }
+
   async getWards(): Promise<Ward[]> {
-    return this.request<Ward[]>('/wards');
+    return this.cachedGet<Ward[]>('/wards');
   }
 
   async getWardBoundaries(): Promise<WardBoundaryCollection> {
@@ -221,7 +315,7 @@ class ApiClient {
   }
 
   async getDepartments(): Promise<Department[]> {
-    return this.request<Department[]>('/departments');
+    return this.cachedGet<Department[]>('/departments');
   }
 
   // --- Evidence Upload ---

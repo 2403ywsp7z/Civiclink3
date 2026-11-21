@@ -8,7 +8,7 @@ import { Complaint, Announcement } from '../../types';
 import { ComplaintCard } from '../../components/complaints/ComplaintCard';
 import { ComplaintForm } from '../../components/complaints/ComplaintForm';
 import { ComplaintTimeline } from '../../components/complaints/ComplaintTimeline';
-import { LiveCivicMap } from '../../components/maps/LiveCivicMap';
+import { LiveCivicMap } from '../../components/maps/LazyCivicMap';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { wardLabel } from '../../utils/display';
 import {

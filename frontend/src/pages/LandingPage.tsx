@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AntigravityBackground } from '../components/3d/AntigravityBackground';
+import { AntigravityBackground } from '../components/3d/LazyBackground';
 import { useAuth } from '../context/AuthContext';
 import {
   Camera, MapPin, Building2, Video, PhoneCall, ShieldCheck,
@@ -25,7 +25,7 @@ export const LandingPage: React.FC = () => {
     <div className="relative overflow-hidden">
       {/* 3D Antigravity Interactive Hero Section */}
       <section className="relative min-h-[90vh] flex items-center justify-center px-4 sm:px-6 lg:px-8 py-16">
-        <AntigravityBackground density={85} />
+        <AntigravityBackground />
 
         <div className="relative z-10 max-w-5xl mx-auto text-center space-y-6">
           {/* Futuristic Platform Badge */}

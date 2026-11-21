@@ -21,16 +21,7 @@ class ComplaintCategoryEnum(str, PyEnum):
     OTHER = "OTHER"
 
 
-class ComplaintStatusEnum(str, PyEnum):
-    SUBMITTED = "SUBMITTED"
-    UNDER_REVIEW = "UNDER_REVIEW"
-    ASSIGNED = "ASSIGNED"
-    IN_PROGRESS = "IN_PROGRESS"
-    ON_HOLD = "ON_HOLD"
-    RESOLVED = "RESOLVED"
-    REOPENED = "REOPENED"
-    CLOSED = "CLOSED"
-    REJECTED = "REJECTED"
+from .complaint_status_enum import ComplaintStatusEnum
 
 
 class ComplaintPriorityEnum(str, PyEnum):

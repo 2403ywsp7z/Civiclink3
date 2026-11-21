@@ -1,44 +1,30 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { MunicipalOfficial } from '../types';
-import { api } from '../services/api';
+import { usePagedList } from '../hooks/usePagedList';
+import { useDebouncedValue } from '../hooks/useDebouncedValue';
+import { Pagination } from '../components/common/Pagination';
+import { SkeletonList } from '../components/common/Skeleton';
 import { LoadErrorBanner } from '../components/common/LoadErrorBanner';
 import {
   Compass, Mail, Phone, Clock, MapPin, Building2,
   ShieldCheck, Award, UserCheck, RefreshCw
 } from 'lucide-react';
 
+const PAGE_SIZE = 12;
+
 export const PublicDirectoryPage: React.FC = () => {
-  const [officials, setOfficials] = useState<MunicipalOfficial[]>([]);
   const [filterElected, setFilterElected] = useState<'ALL' | 'ELECTED' | 'EXECUTIVE'>('ALL');
-  const [isLoading, setIsLoading] = useState<boolean>(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
-
-  const fetchOfficials = async () => {
-    setIsLoading(true);
-    setLoadError(null);
-    try {
-      const data = await api.getMunicipalOfficials();
-      setOfficials(data);
-    } catch (e: any) {
-      setLoadError(e?.message || 'Request failed.');
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchOfficials();
-  }, []);
-
-  const filtered = officials.filter((o) => {
-    if (filterElected === 'ELECTED') return o.is_elected;
-    if (filterElected === 'EXECUTIVE') return !o.is_elected;
-    return true;
-  });
+  const [search, setSearch] = useState('');
+  const designation = useDebouncedValue(search.trim(), 300);
+  const list = usePagedList<MunicipalOfficial>('/municipal-officials', {
+    is_elected: filterElected === 'ALL' ? undefined : String(filterElected === 'ELECTED'),
+    designation: designation || undefined,
+  }, PAGE_SIZE);
+  const filtered = list.items;
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
-      <LoadErrorBanner message={loadError} onRetry={() => fetchOfficials()} />
+      <LoadErrorBanner message={list.error} onRetry={list.reload} />
       {/* Header Banner */}
       <div className="p-8 rounded-3xl bg-gradient-to-r from-card via-success/15 to-card border border-success/30 shadow-2xl flex flex-wrap items-center justify-between gap-6">
         <div>
@@ -57,25 +43,31 @@ export const PublicDirectoryPage: React.FC = () => {
         {/* Filter Tabs */}
         <div className="flex bg-page p-1 rounded-2xl border border-line text-xs">
           <button
+            type="button"
+            aria-pressed={filterElected === 'ALL'}
             onClick={() => setFilterElected('ALL')}
             className={`px-4 py-2 rounded-xl font-bold transition-all ${
-              filterElected === 'ALL' ? 'bg-success text-primary-fg shadow-sm' : 'text-fg-muted hover:text-primary-fg'
+              filterElected === 'ALL' ? 'bg-success text-primary-fg shadow-sm' : 'text-fg-muted hover:text-fg'
             }`}
           >
             All Officials
           </button>
           <button
+            type="button"
+            aria-pressed={filterElected === 'ELECTED'}
             onClick={() => setFilterElected('ELECTED')}
             className={`px-4 py-2 rounded-xl font-bold transition-all ${
-              filterElected === 'ELECTED' ? 'bg-success text-primary-fg shadow-sm' : 'text-fg-muted hover:text-primary-fg'
+              filterElected === 'ELECTED' ? 'bg-success text-primary-fg shadow-sm' : 'text-fg-muted hover:text-fg'
             }`}
           >
             Nagar Sevaks (Elected)
           </button>
           <button
+            type="button"
+            aria-pressed={filterElected === 'EXECUTIVE'}
             onClick={() => setFilterElected('EXECUTIVE')}
             className={`px-4 py-2 rounded-xl font-bold transition-all ${
-              filterElected === 'EXECUTIVE' ? 'bg-success text-primary-fg shadow-sm' : 'text-fg-muted hover:text-primary-fg'
+              filterElected === 'EXECUTIVE' ? 'bg-success text-primary-fg shadow-sm' : 'text-fg-muted hover:text-fg'
             }`}
           >
             Department Heads
@@ -83,14 +75,29 @@ export const PublicDirectoryPage: React.FC = () => {
         </div>
       </div>
 
+      <div className="max-w-md">
+        <label htmlFor="directory-search" className="block text-sm font-medium text-fg">Search by designation</label>
+        <input
+          id="directory-search"
+          type="search"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="e.g. Engineer, Nagar Sevak"
+          className="mt-1 block h-11 w-full rounded-lg border border-line-strong bg-field px-3 text-sm text-fg placeholder:text-fg-muted outline-none focus:ring-2 focus:ring-focus"
+        />
+      </div>
+
       {/* Directory Cards Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {!isLoading && !loadError && filtered.length === 0 && (
+        {list.isLoading && <div className="col-span-full"><SkeletonList rows={3} label="Loading directory" /></div>}
+        {!list.isLoading && !list.error && filtered.length === 0 && (
           <div className="col-span-full p-10 rounded-2xl bg-card/60 border border-line text-center text-xs text-fg-muted">
-            No municipal officials have been added to the directory yet.
+            {designation || filterElected !== 'ALL'
+              ? 'No officials match these filters.'
+              : 'No municipal officials have been added to the directory yet.'}
           </div>
         )}
-        {filtered.map((o) => (
+        {!list.isLoading && filtered.map((o) => (
           <div
             key={o.id}
             className="p-6 rounded-3xl bg-card/90 border border-line hover:border-success/40 shadow-xl space-y-4 transition-all"
@@ -142,6 +149,8 @@ export const PublicDirectoryPage: React.FC = () => {
           </div>
         ))}
       </div>
+      <Pagination page={list.page} pageCount={list.pageCount} total={list.total} pageSize={list.pageSize}
+        onPageChange={list.setPage} noun="officials" />
     </div>
   );
 };

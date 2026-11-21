@@ -177,7 +177,7 @@ export const DevelopmentReelViewer: React.FC<DevelopmentReelViewerProps> = ({
             <button
               onClick={() => setSortBy('latest')}
               className={`px-3 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1 ${
-                sortBy === 'latest' ? 'bg-primary text-primary-fg shadow-sm' : 'text-fg-muted hover:text-primary-fg'
+                sortBy === 'latest' ? 'bg-primary text-primary-fg shadow-sm' : 'text-fg-muted hover:text-fg'
               }`}
             >
               <Clock className="w-3 h-3" /> Latest
@@ -185,7 +185,7 @@ export const DevelopmentReelViewer: React.FC<DevelopmentReelViewerProps> = ({
             <button
               onClick={() => setSortBy('trending')}
               className={`px-3 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1 ${
-                sortBy === 'trending' ? 'bg-primary text-primary-fg shadow-sm' : 'text-fg-muted hover:text-primary-fg'
+                sortBy === 'trending' ? 'bg-primary text-primary-fg shadow-sm' : 'text-fg-muted hover:text-fg'
               }`}
             >
               <Flame className="w-3 h-3" /> Trending

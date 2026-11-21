@@ -1,5 +1,6 @@
 import React from 'react';
-import { Link, NavLink, Outlet } from 'react-router-dom';
+import { Link, NavLink } from 'react-router-dom';
+import { RouteContent } from './RouteContent';
 import { Layers, Moon, Sun } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
 
@@ -58,7 +59,7 @@ export const PublicLayout: React.FC<{ children?: React.ReactNode }> = ({ childre
       </header>
 
       <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
-        {children ?? <Outlet />}
+        <RouteContent>{children}</RouteContent>
       </main>
 
       <footer className="border-t border-line bg-sidebar">

@@ -13,7 +13,7 @@ import { ComplaintTimeline } from '../../components/complaints/ComplaintTimeline
 import { DevelopmentReelViewer } from '../../components/reels/DevelopmentReelViewer';
 import { ReelUploadModal } from '../../components/reels/ReelUploadModal';
 import { WardAnalyticsDashboard } from '../../components/analytics/WardAnalyticsDashboard';
-import { LiveCivicMap } from '../../components/maps/LiveCivicMap';
+import { LiveCivicMap } from '../../components/maps/LazyCivicMap';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { wardLabel, wardShort, orUnavailable } from '../../utils/display';
 import {
@@ -21,6 +21,9 @@ import {
   Activity, CheckCircle, Clock, PlusCircle, RefreshCw,
   Send, User, Sparkles, MapPin, X
 } from 'lucide-react';
+import { usePagedList, type PagedListState } from '../../hooks/usePagedList';
+import { Pagination } from '../../components/common/Pagination';
+import { SkeletonList } from '../../components/common/Skeleton';
 
 type NsSection = 'OVERVIEW' | 'COMPLAINTS' | 'PROJECTS' | 'REELS' | 'CLEANING' | 'ANNOUNCEMENTS' | 'FEEDBACK' | 'ANALYTICS';
 const NS_SECTIONS: Record<string, NsSection> = {
@@ -28,16 +31,39 @@ const NS_SECTIONS: Record<string, NsSection> = {
   cleaning: 'CLEANING', announcements: 'ANNOUNCEMENTS', feedback: 'FEEDBACK', analytics: 'ANALYTICS',
 };
 
+/** Loading / error / empty / no-ward states for a paginated ward list. */
+const ListStatus: React.FC<{ list: PagedListState<unknown>; hasWard: boolean; empty: string; label: string }> = ({ list, hasWard, empty, label }) => {
+  if (!hasWard) {
+    return (
+      <p className="rounded-2xl border border-warning/30 bg-warning/10 p-4 text-sm text-fg">
+        No ward is assigned to your account, so there is nothing to show. Ask an administrator to assign your ward.
+      </p>
+    );
+  }
+  if (list.isLoading) return <SkeletonList rows={2} label={label} />;
+  if (list.error) return <LoadErrorBanner message={list.error} onRetry={list.reload} />;
+  if (list.items.length === 0) {
+    return <p className="rounded-2xl border border-line bg-card p-6 text-center text-sm text-fg-muted">{empty}</p>;
+  }
+  return null;
+};
+
 export const NagarSevakDashboard: React.FC = () => {
   const { user } = useAuth();
   const { showToast } = useNotifications();
 
   const [activeTab] = useRouteSection('/nagarsevak', NS_SECTIONS);
+  // Ward lists load page by page, only while their tab is open. A Nagar Sevak
+  // with no ward sees nothing (never city-wide data).
+  const wardId = user?.ward_id || undefined;
+  const annList = usePagedList<Announcement>('/announcements', { ward_id: wardId }, 10, activeTab === 'ANNOUNCEMENTS' && !!wardId);
+  const cleaningList = usePagedList<CleaningSchedule>('/cleaning', { ward_id: wardId }, 12, activeTab === 'CLEANING' && !!wardId);
+  const feedbackList = usePagedList<CitizenFeedback>('/feedback', { ward_id: wardId }, 10, activeTab === 'FEEDBACK' && !!wardId);
+  const announcements = annList.items;
+  const cleaningSchedules = cleaningList.items;
+  const feedbacks = feedbackList.items;
   const [complaints, setComplaints] = useState<Complaint[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
-  const [announcements, setAnnouncements] = useState<Announcement[]>([]);
-  const [cleaningSchedules, setCleaningSchedules] = useState<CleaningSchedule[]>([]);
-  const [feedbacks, setFeedbacks] = useState<CitizenFeedback[]>([]);
   const [isReelModalOpen, setIsReelModalOpen] = useState(false);
   const [selectedComplaint, setSelectedComplaint] = useState<Complaint | null>(null);
 
@@ -63,18 +89,12 @@ export const NagarSevakDashboard: React.FC = () => {
     setIsLoading(true);
     setLoadError(null);
     try {
-      const [c, p, a, cs, f] = await Promise.all([
+      const [c, p] = await Promise.all([
         api.getComplaints({ ward_id: user?.ward_id || undefined }),
         api.getProjects({ ward_id: user?.ward_id || undefined }),
-        api.getAnnouncements(user?.ward_id || undefined),
-        api.getCleaningSchedules(user?.ward_id || undefined),
-        api.getFeedback(user?.ward_id || undefined),
       ]);
       setComplaints(c);
       setProjects(p);
-      setAnnouncements(a);
-      setCleaningSchedules(cs);
-      setFeedbacks(f);
     } catch (e: any) {
       setLoadError(e?.message || 'Request failed.');
     } finally {
@@ -99,7 +119,7 @@ export const NagarSevakDashboard: React.FC = () => {
       setShowNewAnnouncement(false);
       setNewAnnTitle('');
       setNewAnnContent('');
-      fetchWardData();
+      annList.reload();
     } catch (err: any) {
       showToast('error', 'Error', err.message);
     }
@@ -112,7 +132,7 @@ export const NagarSevakDashboard: React.FC = () => {
       showToast('success', 'Response Sent', 'Official response posted to citizen feedback.');
       setReplyFeedbackId(null);
       setReplyText('');
-      fetchWardData();
+      feedbackList.reload();
     } catch (err: any) {
       showToast('error', 'Error', err.message);
     }
@@ -303,8 +323,9 @@ export const NagarSevakDashboard: React.FC = () => {
             </form>
           )}
 
+          <ListStatus list={annList} hasWard={!!wardId} empty="No announcements have been published for your ward yet." label="Loading announcements" />
           <div className="space-y-3">
-            {announcements.map((a) => (
+            {!annList.isLoading && announcements.map((a) => (
               <div key={a.id} className="p-4 rounded-2xl bg-card border border-line space-y-1">
                 <div className="flex items-center justify-between">
                   <h4 className="font-bold text-sm text-fg">{a.title}</h4>
@@ -319,6 +340,7 @@ export const NagarSevakDashboard: React.FC = () => {
               </div>
             ))}
           </div>
+          <Pagination page={annList.page} pageCount={annList.pageCount} total={annList.total} pageSize={annList.pageSize} onPageChange={annList.setPage} noun="announcements" />
         </div>
       )}
 
@@ -326,8 +348,9 @@ export const NagarSevakDashboard: React.FC = () => {
       {activeTab === 'CLEANING' && (
         <div className="space-y-4">
           <h3 className="text-lg font-bold text-fg">{wardShort(user?.ward_number)} Sanitation & Waste Cleaning Schedule</h3>
+          <ListStatus list={cleaningList} hasWard={!!wardId} empty="No cleaning schedules have been added for your ward yet." label="Loading cleaning schedules" />
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {cleaningSchedules.map((cs) => (
+            {!cleaningList.isLoading && cleaningSchedules.map((cs) => (
               <div key={cs.id} className="p-4 rounded-2xl bg-card border border-line space-y-2 text-xs">
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-sm text-fg">{cs.area_name}</span>
@@ -343,6 +366,7 @@ export const NagarSevakDashboard: React.FC = () => {
               </div>
             ))}
           </div>
+          <Pagination page={cleaningList.page} pageCount={cleaningList.pageCount} total={cleaningList.total} pageSize={cleaningList.pageSize} onPageChange={cleaningList.setPage} noun="schedules" />
         </div>
       )}
 
@@ -350,8 +374,9 @@ export const NagarSevakDashboard: React.FC = () => {
       {activeTab === 'FEEDBACK' && (
         <div className="space-y-4">
           <h3 className="text-lg font-bold text-fg">{wardShort(user?.ward_number)} Citizen Feedback & Redressal</h3>
+          <ListStatus list={feedbackList} hasWard={!!wardId} empty="No citizen feedback has been submitted for your ward yet." label="Loading feedback" />
           <div className="space-y-3">
-            {feedbacks.map((f) => (
+            {!feedbackList.isLoading && feedbacks.map((f) => (
               <div key={f.id} className="p-4 rounded-2xl bg-card border border-line space-y-2 text-xs">
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-sm text-fg">{f.title}</span>
@@ -395,6 +420,7 @@ export const NagarSevakDashboard: React.FC = () => {
               </div>
             ))}
           </div>
+          <Pagination page={feedbackList.page} pageCount={feedbackList.pageCount} total={feedbackList.total} pageSize={feedbackList.pageSize} onPageChange={feedbackList.setPage} noun="feedback entries" />
         </div>
       )}
 
