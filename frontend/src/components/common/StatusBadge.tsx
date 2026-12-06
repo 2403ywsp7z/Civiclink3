@@ -170,8 +170,6 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
         return <span className="px-2 py-0.5 rounded text-xs font-bold uppercase tracking-wider bg-info/15 text-info border border-info/40">OFFICER</span>;
       case 'ENGINEER':
         return <span className="px-2 py-0.5 rounded text-xs font-bold uppercase tracking-wider bg-info/15 text-info border border-info/40">ENGINEER</span>;
-      case 'CONTRACTOR':
-        return <span className="px-2 py-0.5 rounded text-xs font-bold uppercase tracking-wider bg-warning/15 text-warning border border-warning/40">CONTRACTOR</span>;
       case 'CITIZEN':
       default:
         return <span className="px-2 py-0.5 rounded text-xs font-bold uppercase tracking-wider bg-success/15 text-success border border-success/40">CITIZEN</span>;

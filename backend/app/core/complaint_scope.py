@@ -11,8 +11,6 @@ Rules (a missing assignment never widens access - it narrows it):
   no ward and no department -> only complaints assigned to them.
 - ENGINEER: complaints assigned to them, plus their department;
   no department -> only complaints assigned to them.
-- CONTRACTOR: complaints in their ward; no ward -> nothing (complaints have
-  no contractor assignment field, so nothing can be "explicitly assigned").
 """
 from sqlalchemy import false, or_, true
 from sqlalchemy.sql.elements import ColumnElement
@@ -28,7 +26,7 @@ def complaint_scope_filter(user: User) -> ColumnElement:
         return true()
     if role == RoleEnum.CITIZEN:
         return Complaint.citizen_id == user.id
-    if role in (RoleEnum.NAGAR_SEVAK, RoleEnum.CONTRACTOR):
+    if role == RoleEnum.NAGAR_SEVAK:
         return Complaint.ward_id == user.ward_id if user.ward_id else false()
     if role == RoleEnum.OFFICER:
         clauses = [Complaint.assigned_officer_id == user.id]
@@ -52,7 +50,7 @@ def can_access_complaint(user: User, complaint: Complaint) -> bool:
         return True
     if role == RoleEnum.CITIZEN:
         return complaint.citizen_id == user.id
-    if role in (RoleEnum.NAGAR_SEVAK, RoleEnum.CONTRACTOR):
+    if role == RoleEnum.NAGAR_SEVAK:
         return bool(user.ward_id) and complaint.ward_id == user.ward_id
     if role == RoleEnum.OFFICER:
         return (

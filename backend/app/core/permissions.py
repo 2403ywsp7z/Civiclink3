@@ -71,18 +71,6 @@ DEFAULT_ROLE_PERMISSIONS = {
         "feedback": [PermissionEnum.VIEW],
         "analytics": [PermissionEnum.VIEW],
     },
-    RoleEnum.CONTRACTOR: {
-        "complaints": [PermissionEnum.VIEW],
-        "projects": [PermissionEnum.VIEW, PermissionEnum.UPDATE],
-        "reels": [PermissionEnum.VIEW],
-        "announcements": [PermissionEnum.VIEW],
-        "cleaning": [PermissionEnum.VIEW],
-        "emergency": [PermissionEnum.VIEW],
-        "wards": [PermissionEnum.VIEW],
-        "departments": [PermissionEnum.VIEW],
-        "feedback": [PermissionEnum.VIEW],
-        "analytics": [PermissionEnum.VIEW],
-    },
     RoleEnum.CITIZEN: {
         "complaints": [PermissionEnum.VIEW, PermissionEnum.CREATE, PermissionEnum.EDIT, PermissionEnum.UPDATE],
         "projects": [PermissionEnum.VIEW],

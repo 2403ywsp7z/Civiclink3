@@ -1,4 +1,4 @@
-export type Role = 'CITIZEN' | 'NAGAR_SEVAK' | 'OFFICER' | 'ENGINEER' | 'CONTRACTOR' | 'ADMIN';
+export type Role = 'CITIZEN' | 'NAGAR_SEVAK' | 'OFFICER' | 'ENGINEER' | 'ADMIN';
 
 export type Permission = 'VIEW' | 'CREATE' | 'EDIT' | 'DELETE' | 'UPDATE' | 'ASSIGN' | 'APPROVE' | 'PUBLISH' | 'MANAGE';
 

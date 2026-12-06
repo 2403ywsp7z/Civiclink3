@@ -14,7 +14,6 @@ const CitizenDashboard = lazy(() => import('./pages/citizen/CitizenDashboard').t
 const NagarSevakDashboard = lazy(() => import('./pages/nagarsevak/NagarSevakDashboard').then((m) => ({ default: m.NagarSevakDashboard })));
 const OfficerDashboard = lazy(() => import('./pages/officer/OfficerDashboard').then((m) => ({ default: m.OfficerDashboard })));
 const EngineerDashboard = lazy(() => import('./pages/engineer/EngineerDashboard').then((m) => ({ default: m.EngineerDashboard })));
-const ContractorDashboard = lazy(() => import('./pages/contractor/ContractorDashboard').then((m) => ({ default: m.ContractorDashboard })));
 const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard').then((m) => ({ default: m.AdminDashboard })));
 const PublicProjectsPage = lazy(() => import('./pages/PublicProjectsPage').then((m) => ({ default: m.PublicProjectsPage })));
 const DevelopmentReelViewer = lazy(() => import('./components/reels/DevelopmentReelViewer').then((m) => ({ default: m.DevelopmentReelViewer })));
@@ -66,9 +65,6 @@ const AppRoutes: React.FC = () => (
         </Route>
         <Route element={<RequireRole roles={['ENGINEER']} />}>
           <Route path="/engineer/:section?" element={<EngineerDashboard />} />
-        </Route>
-        <Route element={<RequireRole roles={['CONTRACTOR']} />}>
-          <Route path="/contractor" element={<ContractorDashboard />} />
         </Route>
         <Route element={<RequireRole roles={['ADMIN']} />}>
           <Route path="/admin/:section?" element={<AdminDashboard />} />

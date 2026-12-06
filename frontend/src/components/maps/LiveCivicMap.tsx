@@ -1,13 +1,15 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { Complaint, Project, EmergencyService, WardBoundaryCollection } from '../../types';
+import {
+  Complaint, ComplaintCategory, ComplaintStatus, Project, EmergencyService, WardBoundaryCollection,
+} from '../../types';
 import { api } from '../../services/api';
 import { escapeHtml, wardShort } from '../../utils/display';
-import { AlertTriangle, RefreshCw, Compass } from 'lucide-react';
+import { AlertTriangle, RefreshCw, Compass, X } from 'lucide-react';
 
 interface LiveCivicMapProps {
-  /** When set, the map focuses on this ward and only shows its complaints. */
+  /** When set, the map is locked to this ward and only fetches/shows its data. */
   wardId?: string | null;
   title?: string;
 }
@@ -21,12 +23,56 @@ const LAYER_LABELS: Record<LayerKey, string> = {
   emergency: 'emergency services',
 };
 
+// Selected ward = clear cyan; every other ward stays neutral.
+const SELECTED_COLOR = '#19A7CE';
+const NEUTRAL_STROKE = '#94A3B8';
+const NEUTRAL_FILL = '#CBD5E1';
+const PENDING_STROKE = '#D99123';
+
+const STATUS_COLOR: Record<ComplaintStatus, string> = {
+  SUBMITTED: '#D64545',
+  UNDER_REVIEW: '#D64545',
+  REOPENED: '#D64545',
+  ASSIGNED: '#D99123',
+  IN_PROGRESS: '#D99123',
+  ON_HOLD: '#64748B',
+  REJECTED: '#64748B',
+  RESOLVED: '#16865C',
+  CLOSED: '#16865C',
+};
+
+const STATUS_OPTIONS: ComplaintStatus[] = [
+  'SUBMITTED', 'UNDER_REVIEW', 'ASSIGNED', 'IN_PROGRESS', 'ON_HOLD', 'RESOLVED', 'REOPENED', 'CLOSED', 'REJECTED',
+];
+
+const CATEGORY_GLYPH: Record<ComplaintCategory, string> = {
+  ROADS_POTHOLES: 'RD',
+  GARBAGE_WASTE: 'GB',
+  STREETLIGHTS: 'SL',
+  WATER_LEAKAGE: 'WA',
+  DRAINAGE: 'DR',
+  SANITATION: 'SN',
+  PUBLIC_PROPERTY: 'PP',
+  ELECTRICITY: 'EL',
+  HEALTH: 'HL',
+  OTHER: '!',
+};
+
+const CATEGORY_OPTIONS = Object.keys(CATEGORY_GLYPH) as ComplaintCategory[];
+
+const humanize = (value: string) =>
+  value
+    .toLowerCase()
+    .split('_')
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(' ');
+
 const markerIcon = (color: string, label: string) =>
   L.divIcon({
     className: 'custom-div-icon',
-    html: `<div style="background-color:${color};width:26px;height:26px;border-radius:50%;border:2px solid white;box-shadow:0 0 10px ${color};display:flex;align-items:center;justify-content:center;color:white;font-size:11px;font-weight:bold;">${label}</div>`,
-    iconSize: [26, 26],
-    iconAnchor: [13, 13],
+    html: `<div style="background-color:${color};width:28px;height:28px;border-radius:50%;border:2px solid white;box-shadow:0 0 10px ${color};display:flex;align-items:center;justify-content:center;color:white;font-size:${label.length > 1 ? 9 : 12}px;font-weight:bold;">${escapeHtml(label)}</div>`,
+    iconSize: [28, 28],
+    iconAnchor: [14, 14],
   });
 
 const popup = (lines: Array<[string, string]>) =>
@@ -34,11 +80,15 @@ const popup = (lines: Array<[string, string]>) =>
     .map(([style, text]) => `<div style="${style}">${escapeHtml(text)}</div>`)
     .join('')}</div>`;
 
+const selectClass =
+  'px-2 py-1 rounded-lg text-xs font-semibold bg-card-muted text-fg border border-line outline-none focus:border-primary max-w-[200px]';
+
 export const LiveCivicMap: React.FC<LiveCivicMapProps> = ({ wardId, title }) => {
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
   const overlayRef = useRef<L.LayerGroup | null>(null);
   const fittedRef = useRef<string | null>(null);
+  const lastBoundsRef = useRef<L.LatLngBounds | null>(null);
 
   const [boundaries, setBoundaries] = useState<WardBoundaryCollection | null>(null);
   const [complaints, setComplaints] = useState<Complaint[]>([]);
@@ -50,6 +100,14 @@ export const LiveCivicMap: React.FC<LiveCivicMapProps> = ({ wardId, title }) => 
   const [showComplaints, setShowComplaints] = useState<boolean>(true);
   const [showProjects, setShowProjects] = useState<boolean>(true);
   const [showEmergency, setShowEmergency] = useState<boolean>(true);
+
+  const [pickedWardId, setPickedWardId] = useState<string | null>(null);
+  const [statusFilter, setStatusFilter] = useState<ComplaintStatus | 'ALL'>('ALL');
+  const [categoryFilter, setCategoryFilter] = useState<ComplaintCategory | 'ALL'>('ALL');
+
+  // A locked ward (prop) always wins over the user's own pick.
+  const activeWardId = wardId || pickedWardId;
+  const locked = !!wardId;
 
   const loadMapData = async () => {
     setIsLoading(true);
@@ -88,17 +146,61 @@ export const LiveCivicMap: React.FC<LiveCivicMapProps> = ({ wardId, title }) => 
     }).addTo(map);
     overlayRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;
+    // Bars above the map appear/disappear as data loads, which resizes the map. Re-measure
+    // and re-centre on the current ward/city so the highlighted ward never drifts off-screen.
+    const container = mapContainerRef.current;
+    const observer = typeof ResizeObserver !== 'undefined'
+      ? new ResizeObserver(() => {
+          map.invalidateSize({ animate: false });
+          const b = lastBoundsRef.current;
+          if (b && b.isValid()) map.fitBounds(b, { padding: [16, 16], animate: false });
+        })
+      : null;
+    observer?.observe(container);
     return () => {
+      observer?.disconnect();
       map.remove();
       mapRef.current = null;
       overlayRef.current = null;
       fittedRef.current = null;
+      lastBoundsRef.current = null;
     };
   }, []);
 
-  const complaintsWithCoords = complaints.filter((c) => c.latitude !== null && c.longitude !== null);
-  const complaintsWithoutCoords = complaints.length - complaintsWithCoords.length;
+  // Status/category filters apply to every count and marker on the map.
+  const filteredComplaints = useMemo(
+    () =>
+      complaints.filter(
+        (c) =>
+          (statusFilter === 'ALL' || c.status === statusFilter) &&
+          (categoryFilter === 'ALL' || c.category === categoryFilter),
+      ),
+    [complaints, statusFilter, categoryFilter],
+  );
+
+  // Complaint count per ward, from real records only.
+  const countByWard = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const c of filteredComplaints) m.set(c.ward_id, (m.get(c.ward_id) || 0) + 1);
+    return m;
+  }, [filteredComplaints]);
+
+  const visibleComplaints = useMemo(
+    () => (activeWardId ? filteredComplaints.filter((c) => c.ward_id === activeWardId) : filteredComplaints),
+    [filteredComplaints, activeWardId],
+  );
+
+  const complaintsWithCoords = visibleComplaints.filter((c) => c.latitude !== null && c.longitude !== null);
+  const complaintsWithoutCoords = visibleComplaints.length - complaintsWithCoords.length;
   const hasBoundaries = !!boundaries && boundaries.features.length > 0;
+
+  const sortedWards = useMemo(
+    () => [...(boundaries?.features || [])].sort((a, b) => a.properties.ward_number - b.properties.ward_number),
+    [boundaries],
+  );
+  const selectedFeature = activeWardId
+    ? boundaries?.features.find((f) => f.properties.ward_id === activeWardId) || null
+    : null;
 
   // Draw layers.
   useEffect(() => {
@@ -109,50 +211,61 @@ export const LiveCivicMap: React.FC<LiveCivicMapProps> = ({ wardId, title }) => 
     const bounds = L.latLngBounds([]);
 
     if (boundaries) {
+      let selectedLayer: L.GeoJSON | null = null;
       for (const f of boundaries.features) {
+        const id = f.properties.ward_id;
         const pending = f.properties.verification_status === 'NEEDS_OFFICIAL_VERIFICATION';
-        const focused = !wardId || f.properties.ward_id === wardId;
+        const selected = !!activeWardId && id === activeWardId;
+        const count = countByWard.get(id) || 0;
         const layer = L.geoJSON(f as any, {
-          style: {
-            color: pending ? '#f59e0b' : '#22d3ee',
-            weight: focused ? 2 : 1,
-            dashArray: pending ? '6 4' : undefined,
-            fillOpacity: focused ? 0.08 : 0.02,
-            opacity: focused ? 0.9 : 0.35,
-          },
+          style: selected
+            ? { color: SELECTED_COLOR, weight: 3, fillColor: SELECTED_COLOR, fillOpacity: 0.35, opacity: 1 }
+            : {
+                color: pending ? PENDING_STROKE : NEUTRAL_STROKE,
+                weight: 1,
+                dashArray: pending ? '6 4' : undefined,
+                fillColor: NEUTRAL_FILL,
+                fillOpacity: activeWardId ? 0.04 : 0.1,
+                opacity: activeWardId ? 0.5 : 0.9,
+              },
         });
         layer.bindTooltip(
-          escapeHtml(`Ward ${f.properties.ward_number}${pending ? ' (pending official verification)' : ''}`),
-          { sticky: true }
+          escapeHtml(
+            `Ward ${f.properties.ward_number} - ${f.properties.name} • ${count} complaint${count === 1 ? '' : 's'}${pending ? ' (pending official verification)' : ''}`,
+          ),
+          { sticky: true },
         );
-        layer.bindPopup(
-          popup([
-            ['font-size:10px;font-weight:bold;color:#0284c7;', `WARD #${f.properties.ward_number}`],
-            ['font-size:12px;font-weight:bold;margin-top:2px;', f.properties.name],
-            [
-              'font-size:11px;color:#475569;margin-top:4px;',
-              f.properties.population !== null
-                ? `Population (Census 2011): ${f.properties.population.toLocaleString()}`
-                : 'Population: Data unavailable',
-            ],
-            ...(pending ? ([['font-size:10px;font-weight:bold;color:#b45309;margin-top:4px;', 'Pending official verification']] as Array<[string, string]>) : []),
-          ])
-        );
+        if (!locked) {
+          layer.on('click', () => setPickedWardId((cur) => (cur === id ? null : id)));
+        }
         layer.addTo(overlay);
-        if (focused) bounds.extend(layer.getBounds());
+        if (selected) selectedLayer = layer;
+        if (!activeWardId || selected) bounds.extend(layer.getBounds());
       }
+      // Keep the highlighted ward above the neutral ones.
+      if (selectedLayer) selectedLayer.bringToFront();
     }
 
     if (showComplaints) {
       for (const c of complaintsWithCoords) {
-        const color = c.status === 'RESOLVED' || c.status === 'CLOSED' ? '#10b981' : '#ef4444';
-        L.marker([c.latitude!, c.longitude!], { icon: markerIcon(color, '!') })
+        const color = STATUS_COLOR[c.status] || '#64748B';
+        const isRoad = c.category === 'ROADS_POTHOLES';
+        L.circle([c.latitude!, c.longitude!], {
+          radius: isRoad ? 90 : 60,
+          color,
+          weight: isRoad ? 3 : 2,
+          fillColor: color,
+          fillOpacity: isRoad ? 0.28 : 0.18,
+          interactive: false,
+        }).addTo(overlay);
+        L.marker([c.latitude!, c.longitude!], { icon: markerIcon(color, CATEGORY_GLYPH[c.category] || '!') })
           .bindPopup(
             popup([
-              ['font-size:10px;font-weight:bold;color:#0284c7;', `${c.tracking_number} • ${wardShort(c.ward_number)}`],
+              ['font-size:10px;font-weight:bold;color:#245B91;', `${c.tracking_number} • ${wardShort(c.ward_number)}`],
               ['font-size:12px;font-weight:bold;margin-top:2px;', c.title],
               ['font-size:11px;color:#475569;margin:4px 0;', c.address || ''],
-              [`font-size:10px;font-weight:bold;color:${color};`, `Status: ${c.status}`],
+              ['font-size:10px;color:#475569;', `Category: ${humanize(c.category)}`],
+              [`font-size:10px;font-weight:bold;color:${color};`, `Status: ${humanize(c.status)}${c.is_gps_verified ? ' • GPS verified' : ''}`],
             ])
           )
           .addTo(overlay);
@@ -163,10 +276,10 @@ export const LiveCivicMap: React.FC<LiveCivicMapProps> = ({ wardId, title }) => 
     if (showProjects) {
       for (const p of projects) {
         if (p.latitude == null || p.longitude == null) continue;
-        L.marker([p.latitude, p.longitude], { icon: markerIcon('#06b6d4', 'P') })
+        L.marker([p.latitude, p.longitude], { icon: markerIcon('#245B91', 'P') })
           .bindPopup(
             popup([
-              ['font-size:10px;font-weight:bold;color:#06b6d4;', `${p.code} • ${p.status}`],
+              ['font-size:10px;font-weight:bold;color:#245B91;', `${p.code} • ${p.status}`],
               ['font-size:12px;font-weight:bold;margin-top:2px;', p.title],
               ['font-size:11px;color:#475569;margin:4px 0;', `Progress: ${p.progress_pct}%`],
             ])
@@ -191,18 +304,22 @@ export const LiveCivicMap: React.FC<LiveCivicMapProps> = ({ wardId, title }) => 
       }
     }
 
-    // Fit to the real ward bounds (or the data) once per ward selection.
-    const fitKey = `${wardId || 'all'}:${hasBoundaries}`;
+    // Fit to the selected ward (or the whole city) once per selection.
+    const fitKey = `${activeWardId || 'all'}:${hasBoundaries}`;
+    if (bounds.isValid()) lastBoundsRef.current = bounds;
     if (bounds.isValid() && fittedRef.current !== fitKey) {
+      map.invalidateSize({ animate: false });
       map.fitBounds(bounds, { padding: [16, 16] });
       fittedRef.current = fitKey;
     }
-  }, [boundaries, complaints, projects, emergencies, showComplaints, showProjects, showEmergency, wardId]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [boundaries, visibleComplaints, countByWard, projects, emergencies, showComplaints, showProjects, showEmergency, activeWardId, locked]);
 
   const nothingToShow = !isLoading && !hasBoundaries && complaintsWithCoords.length === 0;
+  const selectedCount = activeWardId ? countByWard.get(activeWardId) || 0 : 0;
 
   return (
-    <div className="relative rounded-3xl overflow-hidden border border-primary/30 shadow-2xl bg-card flex flex-col h-[520px]">
+    <div className="relative rounded-3xl overflow-hidden border border-primary/30 shadow-2xl bg-card flex flex-col h-[560px]">
       <div className="p-4 bg-page/80 backdrop-blur-md border-b border-line flex flex-wrap items-center justify-between gap-3 z-10">
         <div className="flex items-center gap-2">
           <span className="p-1.5 rounded-lg bg-primary/15 text-primary border border-primary/30">
@@ -244,6 +361,86 @@ export const LiveCivicMap: React.FC<LiveCivicMapProps> = ({ wardId, title }) => 
           </button>
         </div>
       </div>
+
+      {/* Filters: ward, status, category */}
+      <div className="px-4 py-2 bg-page/70 border-b border-line flex flex-wrap items-center gap-2 z-10">
+        {!locked && (
+          <label className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-fg-muted">
+            Ward
+            <select
+              aria-label="Select ward"
+              value={activeWardId || ''}
+              onChange={(e) => setPickedWardId(e.target.value || null)}
+              className={selectClass}
+            >
+              <option value="">All wards</option>
+              {sortedWards.map((f) => (
+                <option key={f.properties.ward_id} value={f.properties.ward_id}>
+                  {`Ward ${f.properties.ward_number} - ${f.properties.name} (${countByWard.get(f.properties.ward_id) || 0})`}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        <label className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-fg-muted">
+          Status
+          <select
+            aria-label="Filter by status"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value as ComplaintStatus | 'ALL')}
+            className={selectClass}
+          >
+            <option value="ALL">All statuses</option>
+            {STATUS_OPTIONS.map((s) => (
+              <option key={s} value={s}>{humanize(s)}</option>
+            ))}
+          </select>
+        </label>
+        <label className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-fg-muted">
+          Category
+          <select
+            aria-label="Filter by category"
+            value={categoryFilter}
+            onChange={(e) => setCategoryFilter(e.target.value as ComplaintCategory | 'ALL')}
+            className={selectClass}
+          >
+            <option value="ALL">All categories</option>
+            {CATEGORY_OPTIONS.map((c) => (
+              <option key={c} value={c}>{humanize(c)}</option>
+            ))}
+          </select>
+        </label>
+        {(statusFilter !== 'ALL' || categoryFilter !== 'ALL') && (
+          <button
+            onClick={() => { setStatusFilter('ALL'); setCategoryFilter('ALL'); }}
+            className="px-2 py-1 rounded-lg text-[10px] font-bold bg-card-muted text-fg-secondary hover:text-fg"
+          >
+            Clear filters
+          </button>
+        )}
+        <div className="flex flex-wrap items-center gap-3 ml-auto text-[10px] text-fg-muted">
+          <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full" style={{ background: '#D64545' }} />Open</span>
+          <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full" style={{ background: '#D99123' }} />In progress</span>
+          <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full" style={{ background: '#16865C' }} />Resolved</span>
+        </div>
+      </div>
+
+      {selectedFeature && (
+        <div className="px-4 py-2 border-b border-line flex items-center justify-between gap-2 z-10 text-xs" style={{ background: 'rgba(25,167,206,0.12)' }}>
+          <span className="text-fg">
+            <span className="font-bold" style={{ color: SELECTED_COLOR }}>Ward {selectedFeature.properties.ward_number}</span>
+            {' - '}{selectedFeature.properties.name}
+            {' • '}<span className="font-bold">{selectedCount}</span> complaint{selectedCount === 1 ? '' : 's'}
+            {selectedFeature.properties.population !== null && ` • Population (Census 2011): ${selectedFeature.properties.population.toLocaleString()}`}
+            {selectedFeature.properties.verification_status === 'NEEDS_OFFICIAL_VERIFICATION' && ' • Pending official verification'}
+          </span>
+          {!locked && (
+            <button onClick={() => setPickedWardId(null)} className="p-1 rounded hover:bg-card-muted text-fg-secondary" title="Clear selected ward">
+              <X className="w-3.5 h-3.5" />
+            </button>
+          )}
+        </div>
+      )}
 
       {failed.length > 0 && (
         <div className="px-4 py-2 bg-danger/15 border-b border-danger/40 text-xs text-danger flex items-center justify-between gap-2 z-10">

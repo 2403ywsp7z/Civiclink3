@@ -1,4 +1,4 @@
-import uuid
+﻿import uuid
 from datetime import datetime, timezone
 from enum import Enum as PyEnum
 from sqlalchemy import (
@@ -11,7 +11,9 @@ from app.core.database import Base
 class RoleEnum(str, PyEnum):
     ADMIN = "ADMIN"
     NAGAR_SEVAK = "NAGAR_SEVAK"
-    CONSTRUCTION = "CONSTRUCTION"
+    OFFICER = "OFFICER"  # Government Officer
+    ENGINEER = "ENGINEER"
+    CITIZEN = "CITIZEN"
 
 
 class PermissionEnum(str, PyEnum):
@@ -74,3 +76,4 @@ class RolePermission(Base):
     permission = Column(Enum(PermissionEnum), nullable=False)
     scope = Column(Enum(ScopeEnum), default=ScopeEnum.OWN, nullable=False)
     allowed = Column(Boolean, default=True, nullable=False)
+

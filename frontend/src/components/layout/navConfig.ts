@@ -1,6 +1,6 @@
 import {
   Activity, BarChart3, Building2, Calendar, ClipboardList, Compass,
-  HardHat, KeyRound, Map, Megaphone, MessageSquare, PhoneCall,
+  KeyRound, Map, Megaphone, MessageSquare, PhoneCall,
   PlusCircle, Settings, ShieldAlert, User as UserIcon, Users, Video, Wrench,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -23,7 +23,6 @@ export const ROLE_HOME: Record<Role, string> = {
   NAGAR_SEVAK: '/nagarsevak',
   OFFICER: '/officer',
   ENGINEER: '/engineer',
-  CONTRACTOR: '/contractor',
   ADMIN: '/admin',
 };
 
@@ -32,7 +31,6 @@ export const ROLE_LABEL: Record<Role, string> = {
   NAGAR_SEVAK: 'Nagar Sevak',
   OFFICER: 'Officer',
   ENGINEER: 'Engineer',
-  CONTRACTOR: 'Contractor',
   ADMIN: 'Administrator',
 };
 
@@ -96,11 +94,6 @@ export const NAV_BY_ROLE: Record<Role, NavGroup[]> = {
         item('My Projects', '/engineer/projects', Building2),
       ],
     },
-    { label: 'City', items: [REELS, DIRECTORY] },
-    PROFILE,
-  ],
-  CONTRACTOR: [
-    { label: 'Work', items: [item('My Contracts', '/contractor', HardHat)] },
     { label: 'City', items: [REELS, DIRECTORY] },
     PROFILE,
   ],

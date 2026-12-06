@@ -46,7 +46,7 @@ export const LandingPage: React.FC = () => {
 
           {/* Subtitle */}
           <p className="max-w-3xl mx-auto text-sm sm:text-base lg:text-lg text-fg-secondary font-medium leading-relaxed">
-            Connecting Citizens, Elected Nagar Sevaks, Municipal Officers, Technical Engineers, and Contractors into one verifiable, GPS-telemetry-powered civic operating system.
+            Connecting Citizens, Elected Nagar Sevaks, Government Officers, and Technical Engineers into one verifiable, GPS-telemetry-powered civic operating system.
           </p>
 
           {/* CTA Buttons */}

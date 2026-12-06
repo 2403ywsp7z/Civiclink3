@@ -113,22 +113,14 @@ async def list_reels(
 @router.post("", response_model=ReelResponse, status_code=status.HTTP_201_CREATED)
 async def create_reel(
     payload: ReelCreate,
-    current_user: User = Depends(RequireRole([RoleEnum.ADMIN, RoleEnum.NAGAR_SEVAK, RoleEnum.OFFICER, RoleEnum.CITIZEN, RoleEnum.CONTRACTOR])),
+    current_user: User = Depends(RequireRole([RoleEnum.ADMIN, RoleEnum.NAGAR_SEVAK, RoleEnum.OFFICER, RoleEnum.CITIZEN])),
     db: AsyncSession = Depends(get_db)
 ):
     # Role‑specific constraints
     # Citizens can upload any ward/project but must stay pending
     # Nagar Sevak can only upload for their own ward (already checked)
-    # Contractor can only upload for projects they are assigned to (placeholder logic)
     if current_user.role == RoleEnum.CITIZEN:
         # Citizens cannot publish directly; force pending status
-        payload.is_published = False
-    if current_user.role == RoleEnum.CONTRACTOR:
-        project = None
-        if payload.project_id:
-            project = (await db.execute(select(Project).where(Project.id == payload.project_id))).scalars().first()
-        if not project or project.contractor_id != current_user.id:
-            raise HTTPException(status_code=403, detail="Contractors may only upload reels for their assigned projects.")
         payload.is_published = False
     if current_user.role == RoleEnum.NAGAR_SEVAK and current_user.ward_id and payload.ward_id != current_user.ward_id:
         raise HTTPException(status_code=403, detail="Nagar Sevaks may only upload reels for their own ward.")

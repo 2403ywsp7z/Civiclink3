@@ -114,8 +114,6 @@ async def list_projects(
             stmt = stmt.where(Project.ward_id == current_user.ward_id)
         elif current_user.role == RoleEnum.ENGINEER:
             stmt = stmt.where(Project.engineer_id == current_user.id)
-        elif current_user.role == RoleEnum.CONTRACTOR:
-            stmt = stmt.where(Project.contractor_id == current_user.id)
 
     # GAP 5 FIX: ward_id/department_id query filters only allowed for ADMIN to prevent non-admin scope bypass
     if ward_id and current_user and current_user.role == RoleEnum.ADMIN:
@@ -268,8 +266,6 @@ async def update_project(
         raise HTTPException(status_code=403, detail="Cannot edit project from another ward.")
     if current_user.role == RoleEnum.ENGINEER and project.engineer_id != current_user.id:
         raise HTTPException(status_code=403, detail="You are not assigned to this project.")
-    if current_user.role == RoleEnum.CONTRACTOR and project.contractor_id != current_user.id:
-        raise HTTPException(status_code=403, detail="You are not assigned as contractor for this project.")
 
     old_state = {"progress": project.progress_pct, "status": project.status.value, "spent": project.spent_inr}
 
@@ -311,8 +307,6 @@ async def add_project_update(
         raise HTTPException(status_code=403, detail="Citizens cannot post project updates.")
     if current_user.role == RoleEnum.ENGINEER and project.engineer_id != current_user.id:
         raise HTTPException(status_code=403, detail="You are not the assigned engineer for this project.")
-    if current_user.role == RoleEnum.CONTRACTOR and project.contractor_id != current_user.id:
-        raise HTTPException(status_code=403, detail="You are not the assigned contractor for this project.")
     if current_user.role == RoleEnum.NAGAR_SEVAK and current_user.ward_id and project.ward_id != current_user.ward_id:
         raise HTTPException(status_code=403, detail="Cannot post updates for a project outside your ward.")
 

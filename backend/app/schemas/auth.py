@@ -1,5 +1,7 @@
 from typing import Optional, List
+
 from pydantic import BaseModel, EmailStr, Field
+
 from app.models.user import RoleEnum
 
 
@@ -55,5 +57,5 @@ class UserPublicResponse(BaseModel):
     class Config:
         from_attributes = True
 
-
+# Pydantic 2 requires explicit model rebuilding for forward refs
 TokenResponse.model_rebuild()

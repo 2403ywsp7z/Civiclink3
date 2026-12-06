@@ -121,7 +121,7 @@ async def test_workload_respects_complaint_scope(db, base):
     out = await get_department_workload(ward_id=None, current_user=eng, db=db)
     assert [r["department_code"] for r in out["departments"]] == ["RDS"]
 
-    for nobody in (staff(RoleEnum.NAGAR_SEVAK), staff(RoleEnum.CONTRACTOR), staff(RoleEnum.ENGINEER)):
+    for nobody in (staff(RoleEnum.NAGAR_SEVAK), staff(RoleEnum.ENGINEER)):
         out = await get_department_workload(ward_id=None, current_user=nobody, db=db)
         assert out["total_complaints"] == 0, nobody.role
 

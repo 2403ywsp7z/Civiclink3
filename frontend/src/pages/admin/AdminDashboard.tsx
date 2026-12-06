@@ -135,7 +135,7 @@ export const AdminDashboard: React.FC = () => {
               Municipal Personnel & Citizen Directory ({usersList.length})
             </h3>
             <span className="text-xs text-fg-muted">
-              Admin can assign Nagar Sevak to Ward, Officer to Department, Contractor to Org.
+              Admin can assign Nagar Sevak to a Ward and Officer or Engineer to a Department.
             </span>
           </div>
 
@@ -259,7 +259,6 @@ export const AdminDashboard: React.FC = () => {
                   <option value="NAGAR_SEVAK">NAGAR SEVAK (Elected Representative)</option>
                   <option value="OFFICER">OFFICER (Department Head)</option>
                   <option value="ENGINEER">ENGINEER (Technical Overseer)</option>
-                  <option value="CONTRACTOR">CONTRACTOR (Execution Agency)</option>
                   <option value="ADMIN">ADMIN (Full Control)</option>
                 </select>
               </div>

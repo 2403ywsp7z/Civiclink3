@@ -64,8 +64,6 @@ async def scope_data():
             "off_d1": (RoleEnum.OFFICER, None, d1),
             "eng_none": (RoleEnum.ENGINEER, None, None),
             "eng_d1": (RoleEnum.ENGINEER, None, d1),
-            "con_none": (RoleEnum.CONTRACTOR, None, None),
-            "con_a": (RoleEnum.CONTRACTOR, ward_a, None),
         }
         for key, (role, ward, dept) in specs.items():
             U[key] = _user(key, role, ward, dept)
@@ -146,8 +144,6 @@ EXPECTED = {
     "off_d1": {"a_d1"},
     "eng_none": {"eng_assigned"},  # Engineer with no dept: only assigned to them
     "eng_d1": {"a_d1"},
-    "con_none": set(),           # Contractor with no ward sees nothing
-    "con_a": {"a_d1"},
 }
 
 
@@ -180,7 +176,7 @@ async def test_citizen_nearby_scope_param_no_longer_widens_list():
     assert _keys(c["id"] for c in res.json()) == {"a_d1"}
 
 
-@pytest.mark.parametrize("user_key", ["con_none", "ns_none", "off_none", "eng_none", "con_a"])
+@pytest.mark.parametrize("user_key", ["ns_none", "off_none", "eng_none"])
 async def test_status_update_and_comment_blocked_out_of_scope(user_key):
     target = "b_d2"  # outside every one of these users' scopes
     async with client() as ac:
@@ -221,7 +217,7 @@ async def test_geo_citizen_gets_only_public_fields_for_others():
             assert p["tracking_number"] is None and p["title"] is None and p["created_at"] is None
 
 
-@pytest.mark.parametrize("user_key", ["admin", "ns_none", "ns_a", "off_none", "eng_none", "con_none", "con_a"])
+@pytest.mark.parametrize("user_key", ["admin", "ns_none", "ns_a", "off_none", "eng_none"])
 async def test_geo_staff_scoped(user_key):
     points = await _geo(user_key)
     assert _keys(points) == EXPECTED[user_key]
