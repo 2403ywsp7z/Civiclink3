@@ -24,6 +24,7 @@ const CleaningSchedulePage = lazy(() => import('./pages/CleaningSchedulePage').t
 const ServiceEntryPage = lazy(() => import('./pages/ServiceEntryPage').then((m) => ({ default: m.ServiceEntryPage })));
 const ComplaintTrackingPage = lazy(() => import('./pages/ComplaintTrackingPage').then((m) => ({ default: m.ComplaintTrackingPage })));
 const WardInformationPage = lazy(() => import('./pages/WardInformationPage').then((m) => ({ default: m.WardInformationPage })));
+const AapleSarkarPage = lazy(() => import('./pages/AapleSarkarPage').then((m) => ({ default: m.AapleSarkarPage })));
 
 const ReelsPage: React.FC = () => (
   <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
@@ -54,6 +55,7 @@ const AppRoutes: React.FC = () => (
       <Route path="/services/:category" element={<ServiceEntryPage />} />
       <Route path="/track" element={<ComplaintTrackingPage />} />
       <Route path="/wards" element={<WardInformationPage />} />
+      <Route path="/aaple-sarkar" element={<AapleSarkarPage />} />
     </Route>
 
     {/* Signed-in pages */}

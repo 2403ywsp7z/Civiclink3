@@ -14,6 +14,7 @@ const FOOTER_LINKS = [
   { to: '/cleaning', label: 'Cleaning Schedule' },
   { to: '/directory', label: 'Directory' },
   { to: '/emergency', label: 'Emergency Services' },
+  { to: '/aaple-sarkar', label: 'Aaple Sarkar' },
   { to: '/#about', label: 'About CivicLink' },
 ];
 
@@ -24,6 +25,7 @@ const HEADER_LINKS = [
   { to: '/track', label: 'Track Complaints' },
   { to: '/wards', label: 'Ward Information' },
   { to: '/emergency', label: 'Emergency Services' },
+  { to: '/aaple-sarkar', label: 'Aaple Sarkar' },
   { to: '/#about', label: 'About CivicLink' },
 ];
 

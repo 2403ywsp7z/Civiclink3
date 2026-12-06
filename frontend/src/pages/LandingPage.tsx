@@ -198,6 +198,12 @@ export const LandingPage: React.FC = () => {
             >
               <PhoneCall className="w-4 h-4" /> Emergency Contacts
             </button>
+            <button
+              onClick={() => navigate('/aaple-sarkar')}
+              className="px-4 py-2.5 rounded-xl bg-card-muted hover:bg-line text-xs font-bold text-fg flex items-center gap-1.5"
+            >
+              <ShieldCheck className="w-4 h-4 text-primary" /> Aaple Sarkar
+            </button>
           </div>
         </div>
       </section>
