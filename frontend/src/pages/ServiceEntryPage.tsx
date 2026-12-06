@@ -33,9 +33,13 @@ export const ServiceEntryPage: React.FC = () => {
         <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10 text-primary"><Icon className="h-7 w-7" /></span>
         <h1 className="mt-5 text-3xl font-bold tracking-tight text-fg">{service.title}</h1>
         <p className="mt-3 max-w-2xl text-base leading-7 text-fg-secondary">{service.description}</p>
-        <div className="mt-8 rounded-2xl border border-warning/30 bg-warning/10 p-5">
-          <h2 className="font-semibold text-fg">Complaint submission needs a citizen account</h2>
-          <p className="mt-1 text-sm leading-6 text-fg-secondary">Account pages are temporarily hidden. This page does not submit or save a complaint. When account access is restored, this service will open the complaint form for {service.title.toLowerCase()}.</p>
+        <div className="mt-8 rounded-2xl border border-primary/20 bg-primary/5 p-5">
+          <h2 className="font-semibold text-fg">Ready to report this issue?</h2>
+          <p className="mt-1 text-sm leading-6 text-fg-secondary">Sign in to open the complaint form, or create a citizen account to get started.</p>
+          <div className="mt-4 flex flex-wrap gap-3">
+            <Link to="/login" state={{ from: `/citizen/report?category=${key}` }} className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-fg hover:bg-primary-hover">Sign in to report <ArrowRight className="h-4 w-4" /></Link>
+            <Link to="/register" state={{ from: `/citizen/report?category=${key}` }} className="inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-4 text-sm font-semibold text-fg hover:bg-card-muted">Create citizen account</Link>
+          </div>
         </div>
         <Link to="/emergency" className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-primary hover:underline">Need urgent help? View emergency information <ArrowRight className="h-4 w-4" /></Link>
       </section>

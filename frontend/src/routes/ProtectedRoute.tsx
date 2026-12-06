@@ -1,28 +1,29 @@
 import React from 'react';
-import { Navigate, Outlet } from 'react-router-dom';
+import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { NotAuthorizedPage } from '../pages/NotAuthorized';
 import { FullPageSpinner } from './guards';
 import type { Role } from '../types';
 
-/** Kept for the dormant auth page so it can be restored later. */
+/** State passed to the auth page so a visitor can continue to their requested page. */
 export interface LoginRedirectState {
   from?: string;
   reason?: 'expired';
 }
 
 /**
- * Signed-in only. Visitors return to the public home while account access is
- * unavailable. Because the check runs on every
+ * Signed-in only. Visitors go to sign-in and return to the requested path after
+ * authentication. Because the check runs on every
  * render, the back button cannot reopen a page after logout.
  */
 export const RequireAuth: React.FC = () => {
-  const { user, isLoading } = useAuth();
+  const { user, isLoading, sessionExpired } = useAuth();
+  const location = useLocation();
   if (!user) {
     if (isLoading && localStorage.getItem('civiclink_access_token')) {
       return <FullPageSpinner label="Checking your session" />;
     }
-    return <Navigate to="/" replace />;
+    return <Navigate to="/login" replace state={{ from: location.pathname + location.search, ...(sessionExpired ? { reason: 'expired' as const } : {}) }} />;
   }
   return <Outlet />;
 };

@@ -67,6 +67,8 @@ export const PublicLayout: React.FC<{ children?: React.ReactNode }> = ({ childre
             >
               {theme === 'dark' ? <Sun className="h-5 w-5" aria-hidden="true" /> : <Moon className="h-5 w-5" aria-hidden="true" />}
             </button>
+            <Link to="/login" className="inline-flex h-10 items-center rounded-lg px-3 text-xs font-semibold text-fg hover:bg-card-muted sm:px-4 sm:text-sm">Sign in</Link>
+            <Link to="/register" className="inline-flex h-10 items-center rounded-lg bg-primary px-3 text-xs font-semibold text-primary-fg hover:bg-primary-hover sm:px-4 sm:text-sm">Sign up</Link>
             <button type="button" onClick={() => setMenuOpen((open) => !open)} aria-label={menuOpen ? 'Close navigation' : 'Open navigation'} aria-expanded={menuOpen} className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-fg-secondary hover:bg-card-muted hover:text-fg xl:hidden">
               {menuOpen ? <X className="h-5 w-5" aria-hidden="true" /> : <Menu className="h-5 w-5" aria-hidden="true" />}
             </button>
@@ -75,6 +77,7 @@ export const PublicLayout: React.FC<{ children?: React.ReactNode }> = ({ childre
         {menuOpen && <nav className="border-t border-line bg-header px-4 py-2 xl:hidden" aria-label="Main navigation">
           <ul className="mx-auto grid max-w-7xl grid-cols-1 gap-1 sm:grid-cols-2">
             {HEADER_LINKS.map((item) => <li key={item.label}><Link to={item.to} onClick={() => setMenuOpen(false)} className="flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-fg-secondary hover:bg-card-muted hover:text-fg">{item.label}</Link></li>)}
+            <li className="flex gap-2 px-3 py-2"><Link to="/login" className="flex min-h-10 flex-1 items-center justify-center rounded-lg border border-line text-sm font-semibold text-fg">Sign in</Link><Link to="/register" className="flex min-h-10 flex-1 items-center justify-center rounded-lg bg-primary text-sm font-semibold text-primary-fg">Sign up</Link></li>
           </ul>
         </nav>}
       </header>
