@@ -294,13 +294,13 @@ export const LiveCivicMap: React.FC<LiveCivicMapProps> = ({ wardId, title }) => 
 
     if (showEmergency) {
       for (const e of emergencies) {
+        if (/\[DEMO\]/i.test(e.name)) continue;
         if (e.latitude == null || e.longitude == null) continue;
         L.marker([e.latitude, e.longitude], { icon: markerIcon('#e11d48', '+') })
           .bindPopup(
             popup([
               ['font-size:10px;font-weight:bold;color:#e11d48;', e.category.toUpperCase()],
               ['font-size:12px;font-weight:bold;margin-top:2px;', e.name],
-              ['font-size:12px;font-weight:bold;margin-top:4px;', `Phone: ${e.helpline_number}`],
             ])
           )
           .addTo(overlay);

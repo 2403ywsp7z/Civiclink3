@@ -70,7 +70,7 @@ Routes are under `/api/v1` except `/health`:
 | 4. Dynamic/live updates | Partial | Main views use APIs. Role dashboards, analytics and map now refresh by visible-tab polling. Frontend build passes; E2E server could not start because Python runtime is unavailable. |
 | 5a. Map | Partial | Live ward GeoJSON and filters exist; authoritative database completeness still needs checking. |
 | 5b. Graphs | Partial | Analytics summaries are database-backed; broader category graphs need validation. |
-| 5c. Emergency | Blocked | Verified local numbers are required before click-to-call. |
+| 5c. Emergency | Partial | Verified national 112 is clickable with official Ministry of Home Affairs information. Local numbers and demo entries are withheld pending verification. |
 | 5d. Aaple Sarkar | Partial | Official portal link identified; proper municipal complaint form/relationship needs confirmation. |
 
-Frontend build: **PASS** after the dashboard refresh and Admin audit display updates (`npm run build`, Vite production build, 2026-12-07). Frontend E2E: **BLOCKED** (Playwright's backend server cannot start because its Python executable is inaccessible). Backend tests: **NOT RUN** (same runtime issue). No other test suites were run.
+Frontend build: **PASS** after dashboard refresh, Admin audit, and verified emergency contact updates (`npm run build`, Vite production build, 2026-12-07). Frontend E2E: **BLOCKED** (Playwright's backend server cannot start because its Python executable is inaccessible). Backend tests: **NOT RUN** (same runtime issue). No other test suites were run.
