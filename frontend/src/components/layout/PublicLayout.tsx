@@ -1,5 +1,5 @@
 import React from 'react';
-import { Link, NavLink } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { RouteContent } from './RouteContent';
 import { Layers, Moon, Sun } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
@@ -13,7 +13,7 @@ const FOOTER_LINKS = [
   { to: '/emergency', label: 'Emergency Services' },
 ];
 
-/** Layout for signed-out visitors: simple header with Sign In, and a footer. */
+/** Public layout while account access is temporarily unavailable. */
 export const PublicLayout: React.FC<{ children?: React.ReactNode }> = ({ children }) => {
   const { theme, toggleTheme } = useTheme();
 
@@ -42,18 +42,6 @@ export const PublicLayout: React.FC<{ children?: React.ReactNode }> = ({ childre
             >
               {theme === 'dark' ? <Sun className="h-5 w-5" aria-hidden="true" /> : <Moon className="h-5 w-5" aria-hidden="true" />}
             </button>
-            <NavLink
-              to="/login"
-              className="inline-flex h-11 items-center rounded-lg px-4 text-sm font-semibold text-fg hover:bg-card-muted"
-            >
-              Sign In
-            </NavLink>
-            <NavLink
-              to="/register"
-              className="hidden h-11 items-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-fg hover:bg-primary-hover sm:inline-flex"
-            >
-              Register
-            </NavLink>
           </div>
         </div>
       </header>

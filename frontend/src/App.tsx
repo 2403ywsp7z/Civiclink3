@@ -1,14 +1,12 @@
 import React, { lazy } from 'react';
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { ThemeProvider } from './context/ThemeContext';
 import { AuthProvider } from './context/AuthContext';
 import { NotificationProvider } from './context/NotificationContext';
 import { AppShell } from './components/layout/AppShell';
-import { PublicLayout } from './components/layout/PublicLayout';
-import { AdaptiveLayout, HomeRoute, NotFoundPage, PublicOnly } from './routes/guards';
+import { AdaptiveLayout, HomeRoute, NotFoundPage } from './routes/guards';
 import { RequireAuth, RequireRole } from './routes/ProtectedRoute';
 const LandingPage = lazy(() => import('./pages/LandingPage').then((m) => ({ default: m.LandingPage })));
-const AuthPage = lazy(() => import('./pages/AuthPage').then((m) => ({ default: m.AuthPage })));
 const ProfilePage = lazy(() => import('./pages/ProfilePage').then((m) => ({ default: m.ProfilePage })));
 const CitizenDashboard = lazy(() => import('./pages/citizen/CitizenDashboard').then((m) => ({ default: m.CitizenDashboard })));
 const NagarSevakDashboard = lazy(() => import('./pages/nagarsevak/NagarSevakDashboard').then((m) => ({ default: m.NagarSevakDashboard })));
@@ -32,13 +30,9 @@ const AppRoutes: React.FC = () => (
   <Routes>
     <Route path="/" element={<HomeRoute landing={<LandingPage />} />} />
 
-    {/* Sign-in pages (signed-in users are redirected to their dashboard) */}
-    <Route element={<PublicOnly />}>
-      <Route element={<PublicLayout />}>
-        <Route path="/login" element={<AuthPage key="login" initialMode="login" />} />
-        <Route path="/register" element={<AuthPage key="register" initialMode="register" />} />
-      </Route>
-    </Route>
+    {/* Account access is temporarily hidden; keep legacy paths out of the UI. */}
+    <Route path="/login" element={<Navigate to="/" replace />} />
+    <Route path="/register" element={<Navigate to="/" replace />} />
 
     {/* Public pages: app shell when signed in, public layout otherwise */}
     <Route element={<AdaptiveLayout />}>

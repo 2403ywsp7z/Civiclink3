@@ -78,5 +78,6 @@ Routes are under `/api/v1` except `/health`:
 | 5b. Graphs | Partial | Analytics summaries are database-backed; broader category graphs need validation. |
 | 5c. Emergency | Partial | Verified national 112 is clickable with official Ministry of Home Affairs information. Local numbers and demo entries are withheld pending verification. |
 | 5d. Aaple Sarkar | Partial | Official portal link identified; proper municipal complaint form/relationship needs confirmation. |
+| Temporary account UI | Done | Public Sign In/Register links are hidden; `/login` and `/register` redirect home. Signed-out issue reporting explains that it is temporarily unavailable. Auth components/backend remain available to restore later. |
 
-Frontend build: **PASS** after dashboard refresh, Admin audit, and verified emergency contact updates (`npm run build`, Vite production build, 2026-12-07). Frontend E2E: **BLOCKED** (Playwright's backend server cannot start because its Python executable is inaccessible). Backend tests: **NOT RUN** (same runtime issue). No other test suites were run.
+Frontend build: **PASS** after dashboard refresh, Admin audit, verified emergency contact, and temporary account UI updates (`npm run build`, Vite production build, 2026-12-07). Frontend E2E: **BLOCKED** (Playwright's backend server cannot start because its Python executable is inaccessible). Backend tests: **NOT RUN** (same runtime issue). No other test suites were run.

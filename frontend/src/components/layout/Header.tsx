@@ -47,7 +47,7 @@ export const Header: React.FC<HeaderProps> = ({
   const handleLogout = async () => {
     setMenuOpen(false);
     await logout();
-    navigate('/login', { replace: true });
+    navigate('/', { replace: true });
   };
 
   return (

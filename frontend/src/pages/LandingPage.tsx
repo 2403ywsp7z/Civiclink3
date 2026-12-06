@@ -14,11 +14,7 @@ export const LandingPage: React.FC = () => {
   const setCurrentTab = (tab: 'reels' | 'emergency' | 'projects' | 'cleaning' | 'directory') => navigate(`/${tab}`);
 
   const handleStartReport = () => {
-    if (!isAuthenticated) {
-      navigate('/login', { state: { from: '/citizen/report' } });
-    } else {
-      navigate('/citizen/report');
-    }
+    if (isAuthenticated) navigate('/citizen/report');
   };
 
   return (
@@ -51,14 +47,20 @@ export const LandingPage: React.FC = () => {
 
           {/* CTA Buttons */}
           <div className="pt-4 flex flex-wrap items-center justify-center gap-4">
-            <button
-              onClick={handleStartReport}
-              className="px-8 py-4 rounded-2xl font-black text-sm text-primary-fg bg-gradient-to-r from-primary via-info to-success hover:from-primary hover:to-success shadow-glow-cyan flex items-center gap-2.5 transition-all transform hover:scale-105"
-            >
-              <Camera className="w-5 h-5 text-fg" />
-              Report Issue (Camera + GPS)
-              <ArrowRight className="w-4 h-4" />
-            </button>
+            {isAuthenticated ? (
+              <button
+                onClick={handleStartReport}
+                className="px-8 py-4 rounded-2xl font-black text-sm text-primary-fg bg-gradient-to-r from-primary via-info to-success hover:from-primary hover:to-success shadow-glow-cyan flex items-center gap-2.5 transition-all transform hover:scale-105"
+              >
+                <Camera className="w-5 h-5 text-fg" />
+                Report Issue (Camera + GPS)
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            ) : (
+              <p className="px-6 py-4 rounded-2xl text-sm font-semibold text-fg-secondary bg-card/90 border border-line">
+                Online issue reporting is temporarily unavailable.
+              </p>
+            )}
 
             <button
               onClick={() => setCurrentTab('reels')}
@@ -93,8 +95,8 @@ export const LandingPage: React.FC = () => {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {/* Card 1: Camera & Geolocation */}
           <div
-            onClick={handleStartReport}
-            className="p-6 rounded-3xl bg-card/80 border border-line hover:border-primary/50 shadow-xl transition-all cursor-pointer group"
+            onClick={isAuthenticated ? handleStartReport : undefined}
+            className={`p-6 rounded-3xl bg-card/80 border border-line shadow-xl transition-all group ${isAuthenticated ? 'hover:border-primary/50 cursor-pointer' : ''}`}
           >
             <div className="w-12 h-12 rounded-2xl bg-primary/15 text-primary flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
               <Camera className="w-6 h-6" />
@@ -106,7 +108,8 @@ export const LandingPage: React.FC = () => {
               Capture native camera photos and videos with real hardware telemetry. Automatic verification heuristics prevent duplicate or spoofed evidence.
             </p>
             <div className="mt-4 flex items-center gap-1 text-xs font-bold text-primary">
-              Report Civic Issue <ArrowRight className="w-3.5 h-3.5" />
+              {isAuthenticated ? 'Report Civic Issue' : 'Reporting temporarily unavailable'}
+              {isAuthenticated && <ArrowRight className="w-3.5 h-3.5" />}
             </div>
           </div>
 
