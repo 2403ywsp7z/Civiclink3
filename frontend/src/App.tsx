@@ -19,6 +19,9 @@ const PublicAnnouncementsPage = lazy(() => import('./pages/PublicAnnouncementsPa
 const PublicEmergencyPage = lazy(() => import('./pages/PublicEmergencyPage').then((m) => ({ default: m.PublicEmergencyPage })));
 const PublicDirectoryPage = lazy(() => import('./pages/PublicDirectoryPage').then((m) => ({ default: m.PublicDirectoryPage })));
 const CleaningSchedulePage = lazy(() => import('./pages/CleaningSchedulePage').then((m) => ({ default: m.CleaningSchedulePage })));
+const ServiceEntryPage = lazy(() => import('./pages/ServiceEntryPage').then((m) => ({ default: m.ServiceEntryPage })));
+const ComplaintTrackingPage = lazy(() => import('./pages/ComplaintTrackingPage').then((m) => ({ default: m.ComplaintTrackingPage })));
+const WardInformationPage = lazy(() => import('./pages/WardInformationPage').then((m) => ({ default: m.WardInformationPage })));
 
 const ReelsPage: React.FC = () => (
   <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
@@ -42,6 +45,9 @@ const AppRoutes: React.FC = () => (
       <Route path="/emergency" element={<PublicEmergencyPage />} />
       <Route path="/directory" element={<PublicDirectoryPage />} />
       <Route path="/cleaning" element={<CleaningSchedulePage />} />
+      <Route path="/services/:category" element={<ServiceEntryPage />} />
+      <Route path="/track" element={<ComplaintTrackingPage />} />
+      <Route path="/wards" element={<WardInformationPage />} />
     </Route>
 
     {/* Signed-in pages */}

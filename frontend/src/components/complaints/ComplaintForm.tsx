@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useNotifications } from '../../context/NotificationContext';
 import { useCamera } from '../../hooks/useCamera';
 import { useGeolocation } from '../../hooks/useGeolocation';
 import { api } from '../../services/api';
+import { ComplaintLocationPicker } from '../maps/ComplaintLocationPicker';
 import { Ward, ComplaintCategory, ComplaintPriority } from '../../types';
 import { wardLabel } from '../../utils/display';
 import confetti from 'canvas-confetti';
@@ -34,6 +36,7 @@ const CATEGORIES: { value: ComplaintCategory; label: string; icon: string }[] = 
 export const ComplaintForm: React.FC<ComplaintFormProps> = ({ onSuccess, onCancel }) => {
   const { user } = useAuth();
   const { showToast } = useNotifications();
+  const [searchParams] = useSearchParams();
 
   // Hardware Hooks
   const camera = useCamera();
@@ -44,7 +47,10 @@ export const ComplaintForm: React.FC<ComplaintFormProps> = ({ onSuccess, onCance
   const [wardsError, setWardsError] = useState<string | null>(null);
   // Pre-select only the citizen's own registered ward; never guess one.
   const [selectedWardId, setSelectedWardId] = useState<string>(user?.ward_id || '');
-  const [category, setCategory] = useState<ComplaintCategory>('ROADS_POTHOLES');
+  const requestedCategory = searchParams.get('category');
+  const validRequestedCategory = CATEGORIES.find((item) => item.value === requestedCategory)?.value;
+  const [category, setCategory] = useState<ComplaintCategory>(validRequestedCategory || 'ROADS_POTHOLES');
+  const [mapCoordinate, setMapCoordinate] = useState<{ latitude: number; longitude: number } | null>(null);
   const [priority, setPriority] = useState<ComplaintPriority>('MEDIUM');
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -72,6 +78,13 @@ export const ComplaintForm: React.FC<ComplaintFormProps> = ({ onSuccess, onCance
   }, []);
 
   const hasGps = geo.latitude !== null && geo.longitude !== null;
+  const selectedLatitude = mapCoordinate?.latitude ?? geo.latitude;
+  const selectedLongitude = mapCoordinate?.longitude ?? geo.longitude;
+  const hasLocation = selectedLatitude !== null && selectedLongitude !== null;
+  const selectedWard = wards.find((ward) => ward.id === selectedWardId);
+  const mapCenter = selectedWard?.center_latitude != null && selectedWard.center_longitude != null
+    ? { latitude: selectedWard.center_latitude, longitude: selectedWard.center_longitude }
+    : hasGps ? { latitude: geo.latitude!, longitude: geo.longitude! } : null;
 
   // Update address when GPS finishes
   useEffect(() => {
@@ -82,13 +95,13 @@ export const ComplaintForm: React.FC<ComplaintFormProps> = ({ onSuccess, onCance
 
   // GAP 12: Auto-check for duplicate complaints when category=ROADS_POTHOLES and GPS is acquired
   useEffect(() => {
-    if (isPothole && geo.latitude && geo.longitude) {
+    if (isPothole && selectedLatitude !== null && selectedLongitude !== null) {
       const checkDuplicate = async () => {
         setIsCheckingDuplicate(true);
         try {
           const result = await api.checkDuplicateComplaint(
-            geo.latitude!,
-            geo.longitude!,
+            selectedLatitude,
+            selectedLongitude,
             'ROADS_POTHOLES',
             0.15, // 150 meter radius
           );
@@ -107,7 +120,7 @@ export const ComplaintForm: React.FC<ComplaintFormProps> = ({ onSuccess, onCance
     } else {
       setDuplicateWarning(null);
     }
-  }, [isPothole, geo.latitude, geo.longitude]);
+  }, [isPothole, selectedLatitude, selectedLongitude]);
 
   // Handle uploaded file fallback
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -135,7 +148,7 @@ export const ComplaintForm: React.FC<ComplaintFormProps> = ({ onSuccess, onCance
       showToast('error', 'Validation Error', 'Please select the ward where the issue is located.');
       return;
     }
-    if (!hasGps && !address.trim()) {
+    if (!hasLocation && !address.trim()) {
       showToast(
         'error',
         'Location Required',
@@ -167,8 +180,8 @@ export const ComplaintForm: React.FC<ComplaintFormProps> = ({ onSuccess, onCance
         const uploadedEvidence = await api.uploadEvidence(
           fileToUpload,
           sourceTag,
-          geo.latitude ?? undefined,
-          geo.longitude ?? undefined
+          selectedLatitude ?? undefined,
+          selectedLongitude ?? undefined
         );
 
         evidenceItems.push({
@@ -178,8 +191,8 @@ export const ComplaintForm: React.FC<ComplaintFormProps> = ({ onSuccess, onCance
           file_size_bytes: uploadedEvidence.file_size_bytes,
           source: uploadedEvidence.source,
           sha256_hash: uploadedEvidence.sha256_hash,
-          latitude: geo.latitude ?? undefined,
-          longitude: geo.longitude ?? undefined,
+          latitude: selectedLatitude ?? undefined,
+          longitude: selectedLongitude ?? undefined,
         });
       }
 
@@ -189,9 +202,11 @@ export const ComplaintForm: React.FC<ComplaintFormProps> = ({ onSuccess, onCance
         description: description.trim(),
         category,
         ward_id: selectedWardId,
-        ...(hasGps
-          ? { latitude: geo.latitude!, longitude: geo.longitude!, location_source: 'GPS' as const }
-          : { location_source: 'MANUAL' as const }),
+        ...(hasLocation ? {
+          latitude: selectedLatitude!,
+          longitude: selectedLongitude!,
+          location_source: mapCoordinate ? 'MANUAL' as const : 'GPS' as const,
+        } : { location_source: 'MANUAL' as const }),
         address: address.trim() || undefined,
         landmark: landmark.trim() || undefined,
         priority,
@@ -361,7 +376,7 @@ export const ComplaintForm: React.FC<ComplaintFormProps> = ({ onSuccess, onCance
             <select
               required
               value={selectedWardId}
-              onChange={(e) => setSelectedWardId(e.target.value)}
+              onChange={(e) => { setSelectedWardId(e.target.value); setMapCoordinate(null); }}
               className="w-full px-3 py-2.5 rounded-xl bg-page border border-line text-fg text-sm focus:border-primary outline-none"
             >
               <option value="">Select the ward where the issue is…</option>
@@ -604,7 +619,7 @@ export const ComplaintForm: React.FC<ComplaintFormProps> = ({ onSuccess, onCance
             </div>
             <button
               type="button"
-              onClick={geo.requestLocation}
+              onClick={() => { setMapCoordinate(null); geo.requestLocation(); }}
               disabled={geo.isLoading}
               className="px-3.5 py-1.5 rounded-xl bg-primary/15 hover:bg-primary/15 text-primary border border-primary/40 text-xs font-bold flex items-center gap-1.5 transition-all"
             >
@@ -617,12 +632,20 @@ export const ComplaintForm: React.FC<ComplaintFormProps> = ({ onSuccess, onCance
             </button>
           </div>
 
+          <div className="mt-4 space-y-2">
+            <div>
+              <p className="text-xs font-semibold text-fg">Or select a point on the ward map</p>
+              <p className="mt-1 text-[11px] text-fg-muted">The map opens at the selected ward's recorded centre. Click the issue location to set a point.</p>
+            </div>
+            <ComplaintLocationPicker center={mapCenter} value={mapCoordinate || (hasGps ? { latitude: geo.latitude!, longitude: geo.longitude! } : null)} onChange={setMapCoordinate} />
+          </div>
+
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
             <div className="p-3 rounded-xl bg-card border border-line">
               <span className="text-fg-muted block text-[10px] uppercase font-bold">Latitude & Longitude:</span>
-              {hasGps ? (
+              {hasLocation ? (
                 <span className="font-mono text-primary font-bold">
-                  {geo.latitude!.toFixed(6)}, {geo.longitude!.toFixed(6)}
+                  {selectedLatitude!.toFixed(6)}, {selectedLongitude!.toFixed(6)}
                 </span>
               ) : (
                 <span className="text-fg-muted font-semibold">Not captured</span>
@@ -636,7 +659,9 @@ export const ComplaintForm: React.FC<ComplaintFormProps> = ({ onSuccess, onCance
 
             <div className="p-3 rounded-xl bg-card border border-line">
               <span className="text-fg-muted block text-[10px] uppercase font-bold">Location Source:</span>
-              {hasGps ? (
+              {mapCoordinate ? (
+                <span className="text-success font-bold flex items-center gap-1 mt-0.5"><MapPin className="w-3.5 h-3.5" /> Map selection</span>
+              ) : hasGps ? (
                 <span className="text-success font-bold flex items-center gap-1 mt-0.5">
                   <MapPin className="w-3.5 h-3.5" /> Device GPS
                 </span>
@@ -651,7 +676,7 @@ export const ComplaintForm: React.FC<ComplaintFormProps> = ({ onSuccess, onCance
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
             <div>
               <label className="block text-[11px] font-semibold text-fg-secondary mb-1">
-                Street / Area Address{hasGps ? '' : ' *'}:
+                Street / Area Address{hasLocation ? '' : ' *'}:
               </label>
               <input
                 type="text"

@@ -54,7 +54,7 @@ Routes are under `/api/v1` except `/health`:
 - Existing statuses include `APPROVED_BY_NAGAR_SEVAK`, `WORK_COMPLETED_PENDING_VERIFICATION`, `REWORK` and `REOPENED`, but the frontend status type/selector/timeline do not fully model them.
 - No repeated engineer progress-update entity for complaints exists. `project_updates` apply to projects, not complaints.
 - Ward list and GeoJSON endpoints are live. The map consumes every boundary in the API response, but completeness depends on imported database content. GIS files exist in `backend/data/`; database import/provenance/completeness was not verified.
-- Analytics are SQL/database aggregations. No complaint dashboard polling exists yet.
+- Analytics are SQL/database aggregations. Role dashboards, analytics, and maps refresh by visible-tab polling; this is not server push.
 - Emergency phone values come from the database, but the seed has fictional numbers; production values must be verified before enabling click-to-call.
 - No Aaple Sarkar complaint page exists. The official Aaple Sarkar portal is linked in BLOCKERS.md pending confirmation of complaint applicability and required form fields.
 - No deadline email acknowledgement/escalation worker or head-officer mapping was found.
@@ -79,5 +79,6 @@ Routes are under `/api/v1` except `/health`:
 | 5c. Emergency | Partial | Verified national 112 is clickable with official Ministry of Home Affairs information. Local numbers and demo entries are withheld pending verification. |
 | 5d. Aaple Sarkar | Partial | Official portal link identified; proper municipal complaint form/relationship needs confirmation. |
 | Temporary account UI | Done | Public Sign In/Register links are hidden; `/login` and `/register` redirect home. Signed-out issue reporting explains that it is temporarily unavailable. Auth components/backend remain available to restore later. |
+| Public home and service routes | Done | Restored public navigation and homepage sections; service cards link to category pages, ward info uses live ward and verified-boundary API data, and tracking explains the authenticated lookup requirement. Guest complaint submission remains unavailable while account UI is hidden. |
 
-Frontend build: **PASS** after dashboard refresh, Admin audit, verified emergency contact, and temporary account UI updates (`npm run build`, Vite production build, 2026-12-07). Frontend E2E: **BLOCKED** (Playwright's backend server cannot start because its Python executable is inaccessible). Backend tests: **NOT RUN** (same runtime issue). No other test suites were run.
+Frontend build: **PASS** after public home and service routes (`npm run build`, TypeScript and Vite production build, 2026-12-07). Frontend E2E: **BLOCKED** (Playwright's backend server cannot start because its Python executable is inaccessible). Backend tests: **NOT RUN** (same runtime issue). No other test suites were run.
