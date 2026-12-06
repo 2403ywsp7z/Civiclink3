@@ -1,0 +1,76 @@
+# CivicLink status
+
+Updated: 2026-12-07
+
+## Architecture and data
+
+- Frontend: React 18, Vite, TypeScript, React Router, Tailwind tokens, Leaflet; `frontend/src/services/api.ts` calls `/api/v1` with bearer tokens.
+- Backend: FastAPI, SQLAlchemy async, Pydantic, Alembic, local SQLite by default or configured PostgreSQL. `backend/app/main.py` registers routers and has a generic 500 handler. Supabase Realtime is not wired into the current stack.
+- Database tables: `users`, `role_permissions`, `wards`, `departments`, `complaints`, `complaint_evidence`, `complaint_status_history`, `complaint_comments`, `projects`, `project_milestones`, `project_updates`, `development_reels`, `reel_likes`, `reel_comments`, `reel_saves`, `announcements`, `cleaning_schedules`, `emergency_services`, `municipal_officials`, `citizen_feedback`, `notifications`, `audit_logs`.
+- Complaint records already include ward, optional department, assigned officer/engineer, SLA deadline, resolution notes/evidence URL, ratings, evidence and status history. There is no task model with a separate start date, deadline and current owner.
+
+## API route inventory
+
+Routes are under `/api/v1` except `/health`:
+
+- `/auth`: register, login, refresh, me, change-password, logout.
+- `/users`: list/detail/create, change role, update profile.
+- `/roles`: permission matrix read/write.
+- `/wards`: list/detail/create/update and `/geojson` boundary collection.
+- `/departments`: list/create.
+- `/complaints`: list, nearby geo markers, duplicate check, create, detail, status update, rating, comments.
+- `/evidence`: upload.
+- `/projects`: list/public/detail/create/update/progress updates.
+- `/reels`: list/create/moderate/views/likes/comments/delete.
+- `/announcements`: list/create/delete.
+- `/cleaning`: list/create/status update.
+- `/emergency`: list/create.
+- `/municipal-officials`: list/create.
+- `/feedback`: list/create/respond.
+- `/analytics`: summary, potholes, departments, trends, feedback.
+- `/audit-logs`: Admin-only list.
+- `/notifications`: list/read/mark all read.
+- `/system/integrations`: integration configuration status, with secrets hidden.
+
+## Frontend static/mock-data scan
+
+- No hard-coded complaint dashboard dataset was found. Citizen, Nagar Sevak, Officer, Engineer and Admin components call the API for their main data. `WardAnalyticsDashboard.tsx` uses `/analytics/summary`.
+- Selectable complaint categories/statuses and status labels are UI constants, not complaint records: `ComplaintForm.tsx`, `LiveCivicMap.tsx`, `ComplaintTimeline.tsx`, `StatusBadge.tsx`.
+- `LandingPage.tsx` and `AntigravityBackground.tsx` contain decorative copy/visuals; they are not civic records.
+- `backend/seed.py` inserts fictional `[DEMO]` wards, staff, projects, complaints, schedules, emergency services and feedback. The seed script refuses protected real database names and its tests use temporary data. Do not seed a production database.
+- No direct `console.log` statements were found in `frontend/src`.
+- Live refresh is uneven: the notification context polls every 15 seconds, while complaint dashboard lists, analytics and map load on mount/manual refresh. Therefore new assignments are not yet guaranteed to appear on those screens without refresh.
+
+## Visible technical text and privacy
+
+- `CitizenDashboard.tsx`, `NagarSevakDashboard.tsx`, `OfficerDashboard.tsx`, `EngineerDashboard.tsx`, `AdminDashboard.tsx`, `WardAnalyticsDashboard.tsx`, `PublicEmergencyPage.tsx`, `ComplaintForm.tsx`, and supporting components render caught `Error.message` values. The API client currently surfaces backend details and validation field names; these can be technical and need normalization at the display boundary.
+- The complaint timeline displays raw enum values in transition history, and Admin's technical integration page intentionally shows non-secret service status. No evidence of raw JSON being rendered directly on a dashboard was found.
+- Public map markers contain location/category/status only. Citizen-owned complaint details can include the citizen's own contact-bound record; these are authenticated and scope-limited. Verify each non-map public response before treating it as anonymous.
+
+## Workflow and feature gaps
+
+- Complaint creation starts at `SUBMITTED`, sets a department from a hard-coded category map only when matching departments exist, and may set `sla_deadline` from department configuration. There is no explicit Nagar Sevak owner on creation.
+- Status update currently changes status and assignments in one request without role-specific transition enforcement; `RESOLVED`/`CLOSED` are not protected by a required uploaded completion photo/report. Comments/history exist, and citizen rating can close a complaint.
+- Existing statuses include `APPROVED_BY_NAGAR_SEVAK`, `WORK_COMPLETED_PENDING_VERIFICATION`, `REWORK` and `REOPENED`, but the frontend status type/selector/timeline do not fully model them.
+- No repeated engineer progress-update entity for complaints exists. `project_updates` apply to projects, not complaints.
+- Ward list and GeoJSON endpoints are live. The map consumes every boundary in the API response, but completeness depends on imported database content. GIS files exist in `backend/data/`; database import/provenance/completeness was not verified.
+- Analytics are SQL/database aggregations. No complaint dashboard polling exists yet.
+- Emergency phone values come from the database, but the seed has fictional numbers; production values must be verified before enabling click-to-call.
+- No Aaple Sarkar complaint page exists. The official Aaple Sarkar portal is linked in BLOCKERS.md pending confirmation of complaint applicability and required form fields.
+- No deadline email acknowledgement/escalation worker or head-officer mapping was found.
+
+## Steps and validation
+
+| Step | State | Evidence / validation |
+| --- | --- | --- |
+| 0. Cleanup | Partial | Backup commit `de9b4ee` created before cleanup. Moved stale duplicate source snapshots and obsolete migration artifacts into `_to_delete/`. Existing `.gitignore` already excludes venvs, uploads, `.env`, node_modules, `*.db`, and `__pycache__`. Preserved the database and its backup. `npm run build` passed after cleanup. Backend tests could not start: the bundled `backend/venv/Scripts/python.exe` is inaccessible and no Python launcher is available on PATH. |
+| 1. Codebase scan | Done | Architecture, tables/routes, mock sources, and visible technical text documented here. |
+| 2. Workflow | Partial | Existing status history/evidence/assignment support documented; transition enforcement, task deadlines, proof gate, and escalations remain. |
+| 3. Transparency | Partial | Scope helpers, public geo privacy and Admin-only audit logs exist. Full audit of responses and human-readable action labels remains. |
+| 4. Dynamic/live updates | Partial | Main views use APIs and notification polling exists. Dashboard/analytics/map refresh gaps remain. |
+| 5a. Map | Partial | Live ward GeoJSON and filters exist; authoritative database completeness still needs checking. |
+| 5b. Graphs | Partial | Analytics summaries are database-backed; broader category graphs need validation. |
+| 5c. Emergency | Blocked | Verified local numbers are required before click-to-call. |
+| 5d. Aaple Sarkar | Partial | Official portal link identified; proper municipal complaint form/relationship needs confirmation. |
+
+Frontend build: **PASS** (`npm run build`, Vite production build, 2026-12-07). Backend tests: **NOT RUN** (Python executable unavailable). No other test suites were run.
