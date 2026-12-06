@@ -7,6 +7,7 @@ import {
 import { api } from '../../services/api';
 import { escapeHtml, wardShort } from '../../utils/display';
 import { AlertTriangle, RefreshCw, Compass, X } from 'lucide-react';
+import { useAutoRefresh } from '../../hooks/useAutoRefresh';
 
 interface LiveCivicMapProps {
   /** When set, the map is locked to this ward and only fetches/shows its data. */
@@ -135,6 +136,8 @@ export const LiveCivicMap: React.FC<LiveCivicMapProps> = ({ wardId, title }) => 
     loadMapData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wardId]);
+
+  useAutoRefresh(loadMapData);
 
   // Create the map once; tiles are OpenStreetMap (no API key).
   useEffect(() => {

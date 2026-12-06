@@ -13,6 +13,7 @@ import {
   AlertTriangle, RefreshCw, Layers, PlusCircle, ArrowRight,
   ShieldCheck, MapPin, Camera, X
 } from 'lucide-react';
+import { useAutoRefresh } from '../../hooks/useAutoRefresh';
 
 const ENGINEER_SECTIONS: Record<string, 'COMPLAINTS' | 'PROJECTS'> = { '': 'COMPLAINTS', projects: 'PROJECTS' };
 
@@ -61,6 +62,8 @@ export const EngineerDashboard: React.FC = () => {
   useEffect(() => {
     fetchEngineerData();
   }, []);
+
+  useAutoRefresh(fetchEngineerData);
 
   const handleUpdateComplaint = async (e: React.FormEvent) => {
     e.preventDefault();

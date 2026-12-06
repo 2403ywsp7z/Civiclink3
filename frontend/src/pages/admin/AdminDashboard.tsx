@@ -16,6 +16,7 @@ import {
   Settings, RefreshCw, UserCheck, PlusCircle, CheckCircle,
   Building2, PhoneCall, Layers, ShieldCheck, X
 } from 'lucide-react';
+import { useAutoRefresh } from '../../hooks/useAutoRefresh';
 
 type AdminSection = 'OVERVIEW' | 'USERS' | 'ROLES' | 'AUDIT' | 'MAP' | 'SETTINGS';
 const ADMIN_SECTIONS: Record<string, AdminSection> = {
@@ -64,6 +65,8 @@ export const AdminDashboard: React.FC = () => {
   useEffect(() => {
     fetchAdminData();
   }, []);
+
+  useAutoRefresh(fetchAdminData);
 
   const handleOpenEditUser = (u: User) => {
     setEditingUser(u);

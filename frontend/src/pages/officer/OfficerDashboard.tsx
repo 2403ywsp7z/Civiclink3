@@ -11,6 +11,7 @@ import {
   ShieldAlert, Clock, CheckCircle, AlertTriangle, User,
   PlayCircle, RefreshCw, X, ShieldCheck, ArrowRight, Filter
 } from 'lucide-react';
+import { useAutoRefresh } from '../../hooks/useAutoRefresh';
 
 export const OfficerDashboard: React.FC = () => {
   const { user } = useAuth();
@@ -44,6 +45,8 @@ export const OfficerDashboard: React.FC = () => {
   useEffect(() => {
     fetchComplaints();
   }, [statusFilter]);
+
+  useAutoRefresh(fetchComplaints);
 
   const handleUpdateStatus = async (e: React.FormEvent) => {
     e.preventDefault();

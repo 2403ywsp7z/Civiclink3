@@ -5,6 +5,7 @@ import {
   BarChart3, TrendingUp, CheckCircle, Clock,
   AlertTriangle, Users, Award, RefreshCw
 } from 'lucide-react';
+import { useAutoRefresh } from '../../hooks/useAutoRefresh';
 
 interface WardAnalyticsDashboardProps {
   wardId?: string;
@@ -41,6 +42,8 @@ export const WardAnalyticsDashboard: React.FC<WardAnalyticsDashboardProps> = ({ 
   useEffect(() => {
     fetchAnalytics();
   }, [wardId]);
+
+  useAutoRefresh(fetchAnalytics);
 
   if (isLoading) {
     return (

@@ -47,24 +47,6 @@ export class ApiError extends Error {
   }
 }
 
-/**
- * FastAPI returns `detail` as a string for HTTPException and as a list of
- * {loc, msg} objects for validation (422) errors. Turn either into readable text.
- */
-function formatErrorDetail(detail: unknown): string | null {
-  if (typeof detail === 'string') return detail;
-  if (Array.isArray(detail)) {
-    const parts = detail.map((d) => {
-      if (!d || typeof d !== 'object') return String(d);
-      const { loc, msg } = d as { loc?: unknown[]; msg?: string };
-      const field = Array.isArray(loc) ? loc.filter((p) => p !== 'body').join('.') : '';
-      return field ? `${field}: ${msg ?? 'invalid'}` : msg ?? 'Invalid input';
-    });
-    return parts.join('; ') || null;
-  }
-  return null;
-}
-
 class ApiClient {
   private getAccessToken(): string | null {
     return localStorage.getItem('civiclink_access_token');
@@ -172,18 +154,16 @@ class ApiClient {
     }
 
     if (!response.ok) {
-      let detail: string | null = null;
-      try {
-        const errorData = await response.json();
-        detail = formatErrorDetail(errorData.detail) || errorData.message || null;
-      } catch {
-        /* non-JSON body */
-      }
-      if (!detail) {
-        detail = response.status >= 500
-          ? `The server had a problem (error ${response.status}). Please try again later.`
-          : `Request failed (error ${response.status}).`;
-      }
+      const messages: Record<number, string> = {
+        401: 'We could not sign you in. Check your details and try again.',
+        403: 'You do not have permission to do that.',
+        404: 'That item could not be found.',
+        409: 'That change conflicts with the current information. Please review and try again.',
+        422: 'Please check the information and try again.',
+      };
+      const detail = response.status >= 500
+        ? 'Something went wrong. Please try again.'
+        : messages[response.status] || 'That request could not be completed. Please try again.';
       throw new ApiError(response.status, detail);
     }
 

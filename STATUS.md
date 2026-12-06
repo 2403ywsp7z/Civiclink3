@@ -39,11 +39,11 @@ Routes are under `/api/v1` except `/health`:
 - `LandingPage.tsx` and `AntigravityBackground.tsx` contain decorative copy/visuals; they are not civic records.
 - `backend/seed.py` inserts fictional `[DEMO]` wards, staff, projects, complaints, schedules, emergency services and feedback. The seed script refuses protected real database names and its tests use temporary data. Do not seed a production database.
 - No direct `console.log` statements were found in `frontend/src`.
-- Live refresh is uneven: the notification context polls every 15 seconds, while complaint dashboard lists, analytics and map load on mount/manual refresh. Therefore new assignments are not yet guaranteed to appear on those screens without refresh.
+- Role dashboard data, analytics, and the map now poll every 15 seconds while visible and refresh when the browser tab becomes visible. Notifications already poll every 15 seconds. This is polling, not server push.
 
 ## Visible technical text and privacy
 
-- `CitizenDashboard.tsx`, `NagarSevakDashboard.tsx`, `OfficerDashboard.tsx`, `EngineerDashboard.tsx`, `AdminDashboard.tsx`, `WardAnalyticsDashboard.tsx`, `PublicEmergencyPage.tsx`, `ComplaintForm.tsx`, and supporting components render caught `Error.message` values. The API client currently surfaces backend details and validation field names; these can be technical and need normalization at the display boundary.
+- Error banners and toasts may render caught `Error.message` values, but the API client now maps HTTP failures to short plain-language messages and no longer forwards FastAPI detail, validation locations, or server exception text to the UI.
 - The complaint timeline displays raw enum values in transition history, and Admin's technical integration page intentionally shows non-secret service status. No evidence of raw JSON being rendered directly on a dashboard was found.
 - Public map markers contain location/category/status only. Citizen-owned complaint details can include the citizen's own contact-bound record; these are authenticated and scope-limited. Verify each non-map public response before treating it as anonymous.
 
@@ -67,10 +67,10 @@ Routes are under `/api/v1` except `/health`:
 | 1. Codebase scan | Done | Architecture, tables/routes, mock sources, and visible technical text documented here. |
 | 2. Workflow | Partial | Existing status history/evidence/assignment support documented; transition enforcement, task deadlines, proof gate, and escalations remain. |
 | 3. Transparency | Partial | Scope helpers, public geo privacy and Admin-only audit logs exist. Full audit of responses and human-readable action labels remains. |
-| 4. Dynamic/live updates | Partial | Main views use APIs and notification polling exists. Dashboard/analytics/map refresh gaps remain. |
+| 4. Dynamic/live updates | Partial | Main views use APIs. Role dashboards, analytics and map now refresh by visible-tab polling. Frontend build passes; E2E server could not start because Python runtime is unavailable. |
 | 5a. Map | Partial | Live ward GeoJSON and filters exist; authoritative database completeness still needs checking. |
 | 5b. Graphs | Partial | Analytics summaries are database-backed; broader category graphs need validation. |
 | 5c. Emergency | Blocked | Verified local numbers are required before click-to-call. |
 | 5d. Aaple Sarkar | Partial | Official portal link identified; proper municipal complaint form/relationship needs confirmation. |
 
-Frontend build: **PASS** (`npm run build`, Vite production build, 2026-12-07). Backend tests: **NOT RUN** (Python executable unavailable). No other test suites were run.
+Frontend build: **PASS** (`npm run build`, Vite production build, 2026-12-07). Frontend E2E: **BLOCKED** (Playwright's backend server cannot start because its Python executable is inaccessible). Backend tests: **NOT RUN** (same runtime issue). No other test suites were run.

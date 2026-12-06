@@ -11,6 +11,7 @@ import { ComplaintTimeline } from '../../components/complaints/ComplaintTimeline
 import { LiveCivicMap } from '../../components/maps/LazyCivicMap';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { wardLabel } from '../../utils/display';
+import { useAutoRefresh } from '../../hooks/useAutoRefresh';
 import {
   Camera, PlusCircle, Clock, CheckCircle, MapPin,
   Star, MessageSquare, Megaphone, Video, ArrowRight,
@@ -53,6 +54,8 @@ export const CitizenDashboard: React.FC = () => {
   useEffect(() => {
     fetchCitizenData();
   }, []);
+
+  useAutoRefresh(fetchCitizenData);
 
   const handleRatingSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

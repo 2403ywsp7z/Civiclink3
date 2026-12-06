@@ -24,6 +24,7 @@ import {
 import { usePagedList, type PagedListState } from '../../hooks/usePagedList';
 import { Pagination } from '../../components/common/Pagination';
 import { SkeletonList } from '../../components/common/Skeleton';
+import { useAutoRefresh } from '../../hooks/useAutoRefresh';
 
 type NsSection = 'OVERVIEW' | 'COMPLAINTS' | 'PROJECTS' | 'REELS' | 'CLEANING' | 'ANNOUNCEMENTS' | 'FEEDBACK' | 'ANALYTICS';
 const NS_SECTIONS: Record<string, NsSection> = {
@@ -105,6 +106,8 @@ export const NagarSevakDashboard: React.FC = () => {
   useEffect(() => {
     fetchWardData();
   }, [user]);
+
+  useAutoRefresh(fetchWardData);
 
   const handlePostAnnouncement = async (e: React.FormEvent) => {
     e.preventDefault();
