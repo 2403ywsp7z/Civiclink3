@@ -59,6 +59,12 @@ Routes are under `/api/v1` except `/health`:
 - No Aaple Sarkar complaint page exists. The official Aaple Sarkar portal is linked in BLOCKERS.md pending confirmation of complaint applicability and required form fields.
 - No deadline email acknowledgement/escalation worker or head-officer mapping was found.
 
+## Frontend/backend gap list
+
+- **Frontend behavior without matching complaint backend behavior:** role dashboards offer status controls, but the status endpoint does not enforce the requested role-by-role workflow; the engineer completion field accepts a URL rather than requiring an uploaded final photo and report. The citizen dashboard selects from the complaint list response, which does not include history/evidence details, so a full public tracking timeline is not currently guaranteed there.
+- **Backend capability without complete user-facing workflow:** the backend stores complaint comments, status history, evidence and assignments, but repeated engineer progress reports, task start dates/deadlines/current-owner presentation, missed-deadline email acknowledgement/escalation, and Aaple Sarkar reference tracking are absent. Project progress updates are separate and do not complete complaint workflow.
+- **Data-dependent features:** map boundaries and markers, category graphs, wards, and directory records use real API/database responses. Completeness and official verification depend on the active database, not the client code. No fake graph counts or complaint cards were found in dashboard source.
+
 ## Steps and validation
 
 | Step | State | Evidence / validation |
