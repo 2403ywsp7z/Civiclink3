@@ -44,7 +44,7 @@ Routes are under `/api/v1` except `/health`:
 ## Visible technical text and privacy
 
 - Error banners and toasts may render caught `Error.message` values, but the API client now maps HTTP failures to short plain-language messages and no longer forwards FastAPI detail, validation locations, or server exception text to the UI.
-- The complaint timeline displays raw enum values in transition history, and Admin's technical integration page intentionally shows non-secret service status. No evidence of raw JSON being rendered directly on a dashboard was found.
+- Complaint timeline labels and Admin audit actions are human-readable. Admin audit state details are summarized from a safe allowlist of fields; raw JSON and record IDs are not rendered. No evidence of raw JSON being rendered directly on other dashboards was found.
 - Public map markers contain location/category/status only. Citizen-owned complaint details can include the citizen's own contact-bound record; these are authenticated and scope-limited. Verify each non-map public response before treating it as anonymous.
 
 ## Workflow and feature gaps
@@ -66,11 +66,11 @@ Routes are under `/api/v1` except `/health`:
 | 0. Cleanup | Partial | Backup commit `de9b4ee` created before cleanup. Moved stale duplicate source snapshots and obsolete migration artifacts into `_to_delete/`. Existing `.gitignore` already excludes venvs, uploads, `.env`, node_modules, `*.db`, and `__pycache__`. Preserved the database and its backup. `npm run build` passed after cleanup. Backend tests could not start: the bundled `backend/venv/Scripts/python.exe` is inaccessible and no Python launcher is available on PATH. |
 | 1. Codebase scan | Done | Architecture, tables/routes, mock sources, and visible technical text documented here. |
 | 2. Workflow | Partial | Existing status history/evidence/assignment support documented; transition enforcement, task deadlines, proof gate, and escalations remain. |
-| 3. Transparency | Partial | Scope helpers, public geo privacy and Admin-only audit logs exist. Full audit of responses and human-readable action labels remains. |
+| 3. Transparency | Partial | Scope helpers, public geo privacy and Admin-only audit logs exist. Timeline/audit text is human-readable and raw audit JSON is hidden. Full response privacy review, progress photos and task deadlines remain. |
 | 4. Dynamic/live updates | Partial | Main views use APIs. Role dashboards, analytics and map now refresh by visible-tab polling. Frontend build passes; E2E server could not start because Python runtime is unavailable. |
 | 5a. Map | Partial | Live ward GeoJSON and filters exist; authoritative database completeness still needs checking. |
 | 5b. Graphs | Partial | Analytics summaries are database-backed; broader category graphs need validation. |
 | 5c. Emergency | Blocked | Verified local numbers are required before click-to-call. |
 | 5d. Aaple Sarkar | Partial | Official portal link identified; proper municipal complaint form/relationship needs confirmation. |
 
-Frontend build: **PASS** (`npm run build`, Vite production build, 2026-12-07). Frontend E2E: **BLOCKED** (Playwright's backend server cannot start because its Python executable is inaccessible). Backend tests: **NOT RUN** (same runtime issue). No other test suites were run.
+Frontend build: **PASS** after the dashboard refresh and Admin audit display updates (`npm run build`, Vite production build, 2026-12-07). Frontend E2E: **BLOCKED** (Playwright's backend server cannot start because its Python executable is inaccessible). Backend tests: **NOT RUN** (same runtime issue). No other test suites were run.

@@ -8,6 +8,26 @@ import {
   ShieldAlert, Clock, User, FileText, Search, RefreshCw, ChevronDown, ChevronUp
 } from 'lucide-react';
 
+const humanize = (value: string) => value.toLowerCase().split('_').map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(' ');
+
+const stateSummary = (raw: string | null | undefined): Array<[string, string]> => {
+  if (!raw) return [];
+  try {
+    const value: unknown = JSON.parse(raw);
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return [['Details', 'Details unavailable']];
+    const record = value as Record<string, unknown>;
+    const labels: Record<string, string> = {
+      status: 'Status', remarks: 'Notes', rating: 'Rating', role: 'Role',
+      title: 'Title', action: 'Action', module: 'Area',
+    };
+    return Object.entries(record)
+      .filter(([key, item]) => labels[key] && (typeof item === 'string' || typeof item === 'number'))
+      .map(([key, item]) => [labels[key], typeof item === 'string' ? humanize(item) : String(item)]);
+  } catch {
+    return [['Details', 'Details unavailable']];
+  }
+};
+
 export const AuditLogViewer: React.FC = () => {
   const [logs, setLogs] = useState<AuditLogItem[]>([]);
   const [moduleFilter, setModuleFilter] = useState<string>('');
@@ -49,7 +69,7 @@ export const AuditLogViewer: React.FC = () => {
             </h3>
           </div>
           <p className="text-xs text-fg-muted mt-1">
-            Every administrative mutation, role elevation, and project status update is logged with forensic checksums.
+            A record of important changes made in CivicLink.
           </p>
         </div>
 
@@ -75,7 +95,7 @@ export const AuditLogViewer: React.FC = () => {
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search action, e.g. LOGIN"
+            placeholder="Search changes"
             className="h-9 w-56 rounded-xl border border-line-strong bg-field px-3 text-xs text-fg placeholder:text-fg-muted outline-none focus:ring-2 focus:ring-focus"
           />
           <button
@@ -111,7 +131,7 @@ export const AuditLogViewer: React.FC = () => {
                         <StatusBadge status={log.actor_role} type="role" size="sm" />
                       </div>
                       <span className="text-[11px] text-primary font-mono font-bold">
-                        {log.action}
+                        {humanize(log.action)}
                       </span>
                     </div>
                   </div>
@@ -119,7 +139,7 @@ export const AuditLogViewer: React.FC = () => {
                   <div className="flex items-center gap-3 text-right">
                     <div>
                       <span className="text-[10px] text-fg-muted font-mono block">
-                        Module: {log.module.toUpperCase()}
+                        {humanize(log.module)}
                       </span>
                       <span className="text-[10px] text-fg-muted">
                         {new Date(log.created_at).toLocaleString()}
@@ -137,26 +157,20 @@ export const AuditLogViewer: React.FC = () => {
                   </div>
                 </div>
 
-                {/* State Diff Preview */}
+                {/* Plain language change summary */}
                 {isExpanded && (
                   <div className="mt-3 p-4 rounded-xl bg-page border border-line text-xs grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                      <span className="text-[10px] font-bold text-danger uppercase block mb-1">
-                        Previous State:
-                      </span>
-                      <pre className="p-2 rounded bg-card text-fg-secondary font-mono text-[11px] overflow-x-auto">
-                        {log.previous_state_json || 'None (Initial Creation)'}
-                      </pre>
-                    </div>
-
-                    <div>
-                      <span className="text-[10px] font-bold text-success uppercase block mb-1">
-                        New State:
-                      </span>
-                      <pre className="p-2 rounded bg-card text-fg-secondary font-mono text-[11px] overflow-x-auto">
-                        {log.new_state_json || 'No Data'}
-                      </pre>
-                    </div>
+                    {([
+                      ['Previous details', stateSummary(log.previous_state_json)],
+                      ['Updated details', stateSummary(log.new_state_json)],
+                    ] as const).map(([heading, details]) => (
+                      <div key={heading}>
+                        <span className="text-[10px] font-bold text-fg-muted uppercase block mb-1">{heading}</span>
+                        {details.length ? details.map(([label, value]) => (
+                          <p key={label} className="p-2 rounded bg-card text-fg-secondary"><strong>{label}:</strong> {value}</p>
+                        )) : <p className="p-2 rounded bg-card text-fg-secondary">No earlier details</p>}
+                      </div>
+                    ))}
                   </div>
                 )}
               </div>

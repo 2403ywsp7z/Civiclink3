@@ -20,6 +20,8 @@ const ORDERED_STEPS: { status: ComplaintStatus; label: string; desc: string }[] 
   { status: 'CLOSED', label: 'Citizen Confirmed', desc: 'Closed with Rating' },
 ];
 
+const statusLabel = (value: string) => value.toLowerCase().split('_').map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
+
 export const ComplaintTimeline: React.FC<ComplaintTimelineProps> = ({
   status,
   history = [],
@@ -52,7 +54,7 @@ export const ComplaintTimeline: React.FC<ComplaintTimelineProps> = ({
           </span>
         ) : (
           <span className="px-3 py-1 rounded-full text-xs font-bold bg-primary/15 text-primary border border-primary/40">
-            Status: {status.replace('_', ' ')}
+            Status: {statusLabel(status)}
           </span>
         )}
       </div>
@@ -110,14 +112,14 @@ export const ComplaintTimeline: React.FC<ComplaintTimelineProps> = ({
                 <div className="flex-1">
                   <div className="flex flex-wrap items-center justify-between gap-1">
                     <span className="font-semibold text-fg">
-                      {h.changed_by_name || 'System Auto-Workflow'} ({h.changed_by_role || 'SYSTEM'})
+                      {h.changed_by_name || 'CivicLink'}{h.changed_by_role ? ` · ${statusLabel(h.changed_by_role)}` : ''}
                     </span>
                     <span className="text-[10px] text-fg-muted">
                       {new Date(h.created_at).toLocaleString()}
                     </span>
                   </div>
                   <div className="text-primary/90 font-medium mt-0.5">
-                    Transitioned to: <span className="font-bold">{h.to_status}</span>
+                      Status changed to <span className="font-bold">{statusLabel(h.to_status)}</span>
                   </div>
                   {h.remarks && (
                     <div className="text-fg-secondary mt-1 bg-card/80 p-2 rounded-lg border border-line/50">
