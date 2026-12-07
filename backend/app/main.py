@@ -60,9 +60,11 @@ app.add_middleware(
     expose_headers=["X-Total-Count"],
 )
 
-# Mount uploads static folder for local storage mode
-if os.path.exists(settings.STORAGE_LOCAL_DIR):
-    app.mount("/uploads", StaticFiles(directory=settings.STORAGE_LOCAL_DIR), name="uploads")
+# Mount uploads static folder for local storage mode. Create it first: on a fresh
+# server (e.g. Render) the folder does not exist yet at import time, and skipping
+# the mount would make every uploaded photo return 404.
+os.makedirs(settings.STORAGE_LOCAL_DIR, exist_ok=True)
+app.mount("/uploads", StaticFiles(directory=settings.STORAGE_LOCAL_DIR), name="uploads")
 
 
 # Global Exception Handler
