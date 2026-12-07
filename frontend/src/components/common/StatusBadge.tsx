@@ -36,6 +36,12 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
             <AlertTriangle className="w-3 h-3" /> Under Review
           </span>
         );
+      case 'VERIFIED_BY_OFFICER':
+        return (
+          <span className={`inline-flex items-center gap-1.5 rounded-full font-medium bg-info/15 text-info border border-info/30 ${pad}`}>
+            <CheckCircle className="w-3 h-3" /> Verified
+          </span>
+        );
       case 'APPROVED_BY_NAGAR_SEVAK':
         return (
           <span className={`inline-flex items-center gap-1.5 rounded-full font-medium bg-info/15 text-info border border-info/30 ${pad}`}>

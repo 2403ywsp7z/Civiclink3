@@ -124,8 +124,14 @@ Do this on your laptop, in **PowerShell**, inside the `backend` folder.
 
 4. Close this PowerShell window (so `DATABASE_URL` is forgotten and your local app keeps using the local file).
 
-> Staff accounts (Nagar Sevak, Officer, Engineer, Contractor) are made later **inside the website**,
-> by the Admin, from the Users page. Citizens sign up themselves.
+> **Staff accounts (Nagar Sevak, Officer, Engineer):** each staff member first signs up on the website
+> like a citizen. Then the Admin opens **Users** → **Modify Scope** on that person → sets the **Role**,
+> the **Ward** (Nagar Sevak) or **Department** (Officer / Engineer) → **Save Role & Scope**.
+> Citizens just sign up themselves.
+>
+> **The complaint flow needs at least one Officer and one Engineer:** a new complaint must be verified
+> by an Officer, then the ward's Nagar Sevak assigns an Engineer, the Engineer marks the work done, the
+> Officer approves it, and the citizen rates and closes it.
 
 ---
 
@@ -200,6 +206,9 @@ Open **YOUR_SITE_URL** and check:
 3. Ward Information page shows your wards and the map shows ward boundaries.
 4. Sign out → **Sign up** as a test citizen → report a complaint in a ward → it appears in the citizen dashboard.
 5. Sign in as Admin again → the complaint shows up.
+6. Make one test Officer and one test Engineer (see the Staff accounts note in Step 2) and move the test
+   complaint through: Officer **Verify** → Nagar Sevak **Assign engineer** → Engineer **Start work** →
+   **Work completed** → Officer **Approve** → citizen **Rate**.
 
 If a page shows "Couldn't load", open `YOUR_API_URL/health` first — if that is slow or down, Render is waking up.
 

@@ -50,10 +50,16 @@ async def list_users(
 ):
     stmt = select(User).order_by(desc(User.created_at))
 
-    # Nagar Sevak sees only people in their ward or related officials
+    # Nagar Sevak sees only people in their ward, plus city staff (engineers and
+    # officers) so complaints can be assigned to them.
     if current_user.role == RoleEnum.NAGAR_SEVAK:
-        stmt = stmt.where(User.ward_id == current_user.ward_id)
-    elif role:
+        stmt = stmt.where(or_(
+            User.ward_id == current_user.ward_id,
+            User.role.in_([RoleEnum.ENGINEER, RoleEnum.OFFICER]),
+        ))
+    # The role filter applies to every caller (it used to be skipped for Nagar
+    # Sevaks, so "choose an engineer" listed citizens and the Nagar Sevak).
+    if role:
         stmt = stmt.where(User.role == role)
 
     if ward_id and current_user.role == RoleEnum.ADMIN:

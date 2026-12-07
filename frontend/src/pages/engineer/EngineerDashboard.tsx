@@ -14,6 +14,7 @@ import {
   ShieldCheck, MapPin, Camera, X
 } from 'lucide-react';
 import { useAutoRefresh } from '../../hooks/useAutoRefresh';
+import { ENGINEER_NEXT, NEXT_STATUS_LABEL, nextOptions } from '../../utils/complaintWorkflow';
 
 const ENGINEER_SECTIONS: Record<string, 'COMPLAINTS' | 'PROJECTS'> = { '': 'COMPLAINTS', projects: 'PROJECTS' };
 
@@ -31,6 +32,12 @@ export const EngineerDashboard: React.FC = () => {
   const [resolutionNotes, setResolutionNotes] = useState<string>('');
   const [resolutionEvidenceUrl, setResolutionEvidenceUrl] = useState<string>('');
   const [isUpdatingComplaint, setIsUpdatingComplaint] = useState<boolean>(false);
+
+  // Only offer the moves the API allows for an Engineer from the current status.
+  const engineerOptions = nextOptions(ENGINEER_NEXT, selectedComplaint?.status);
+  useEffect(() => {
+    if (engineerOptions.length) setComplaintStatus(engineerOptions[0]);
+  }, [selectedComplaint?.id, selectedComplaint?.status]);
 
   // Project inspection modal state
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
@@ -194,7 +201,8 @@ export const EngineerDashboard: React.FC = () => {
                           <button
                             onClick={() => {
                               setSelectedComplaint(c);
-                              setComplaintStatus(c.status === 'SUBMITTED' || c.status === 'ASSIGNED' ? 'IN_PROGRESS' : 'RESOLVED');
+                              // Load the full record (status history, evidence) for the panel.
+                              api.getComplaint(c.id).then(setSelectedComplaint).catch(() => {});
                             }}
                             className="px-3 py-1.5 rounded-lg font-bold text-xs bg-info/15 hover:bg-info/90 text-info hover:text-fg border border-info/40 transition-all"
                           >
@@ -312,6 +320,11 @@ export const EngineerDashboard: React.FC = () => {
             )}
 
             {/* Engineer Resolution Form */}
+            {engineerOptions.length === 0 ? (
+              <p className="rounded-2xl border border-line bg-page p-4 text-xs text-fg-muted">
+                No action is needed from you at this step. The complaint is with another role.
+              </p>
+            ) : (
             <form onSubmit={handleUpdateComplaint} className="p-5 rounded-2xl bg-page border border-info/30 space-y-3 text-xs">
               <h4 className="font-bold text-sm text-fg flex items-center gap-2">
                 <Wrench className="w-4 h-4 text-info" />
@@ -326,9 +339,9 @@ export const EngineerDashboard: React.FC = () => {
                     onChange={(e) => setComplaintStatus(e.target.value as ComplaintStatus)}
                     className="w-full px-3 py-2 rounded-xl bg-card border border-line text-fg outline-none focus:border-info"
                   >
-                    <option value="IN_PROGRESS">IN PROGRESS (Work Underway)</option>
-                    <option value="RESOLVED">RESOLVED (Technical Work Complete)</option>
-                    <option value="ON_HOLD">ON HOLD (Requires Heavy Machinery)</option>
+                    {engineerOptions.map((s) => (
+                      <option key={s} value={s}>{NEXT_STATUS_LABEL[s] ?? s}</option>
+                    ))}
                   </select>
                 </div>
 
@@ -374,6 +387,7 @@ export const EngineerDashboard: React.FC = () => {
                 </button>
               </div>
             </form>
+            )}
 
             <ComplaintTimeline
               status={selectedComplaint.status}

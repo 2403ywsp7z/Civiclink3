@@ -68,6 +68,10 @@ export const CitizenDashboard: React.FC = () => {
         close_complaint: true,
       });
       showToast('success', 'Rating Submitted', 'Thank you! The complaint has been officially closed.');
+      // Show the change at once: a re-fetch can be served by an auto-refresh
+      // request that started before the rating was saved.
+      const ratedId = ratingComplaint.id;
+      setComplaints((list) => list.map((c) => (c.id === ratedId ? { ...c, status: 'CLOSED', citizen_rating: starRating } : c)));
       setRatingComplaint(null);
       fetchCitizenData();
     } catch (err: any) {

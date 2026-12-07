@@ -17,6 +17,7 @@ export type ComplaintCategory =
 export type ComplaintStatus =
   | 'SUBMITTED'
   | 'UNDER_REVIEW'
+  | 'VERIFIED_BY_OFFICER'
   | 'APPROVED_BY_NAGAR_SEVAK'
   | 'ASSIGNED'
   | 'IN_PROGRESS'

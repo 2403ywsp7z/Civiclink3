@@ -12,6 +12,7 @@ import {
   PlayCircle, RefreshCw, X, ShieldCheck, ArrowRight, Filter
 } from 'lucide-react';
 import { useAutoRefresh } from '../../hooks/useAutoRefresh';
+import { OFFICER_NEXT, NEXT_STATUS_LABEL, nextOptions } from '../../utils/complaintWorkflow';
 
 export const OfficerDashboard: React.FC = () => {
   const { user } = useAuth();
@@ -47,6 +48,12 @@ export const OfficerDashboard: React.FC = () => {
   }, [statusFilter]);
 
   useAutoRefresh(fetchComplaints);
+
+  // Only offer the moves the API allows for an Officer from the current status.
+  const officerOptions = nextOptions(OFFICER_NEXT, selectedComplaint?.status);
+  useEffect(() => {
+    if (officerOptions.length) setTransitionStatus(officerOptions[0]);
+  }, [selectedComplaint?.id, selectedComplaint?.status]);
 
   const handleUpdateStatus = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -108,8 +115,10 @@ export const OfficerDashboard: React.FC = () => {
             <option value="">All Statuses ({complaints.length})</option>
             <option value="SUBMITTED">Submitted (New)</option>
             <option value="UNDER_REVIEW">Under Review</option>
+            <option value="VERIFIED_BY_OFFICER">Verified</option>
             <option value="ASSIGNED">Assigned</option>
             <option value="IN_PROGRESS">In Progress</option>
+            <option value="WORK_COMPLETED_PENDING_VERIFICATION">Work done, needs your check</option>
             <option value="RESOLVED">Resolved</option>
             <option value="CLOSED">Closed</option>
           </select>
@@ -166,7 +175,11 @@ export const OfficerDashboard: React.FC = () => {
                       </td>
                       <td className="p-4 text-right">
                         <button
-                          onClick={() => setSelectedComplaint(c)}
+                          onClick={() => {
+                            setSelectedComplaint(c);
+                            // Load the full record (status history, evidence) for the panel.
+                            api.getComplaint(c.id).then(setSelectedComplaint).catch(() => {});
+                          }}
                           className="px-3 py-1.5 rounded-lg font-bold text-xs bg-info/15 hover:bg-info/90 text-info hover:text-fg border border-info/40 transition-all"
                         >
                           Review & Escalate
@@ -233,6 +246,11 @@ export const OfficerDashboard: React.FC = () => {
             )}
 
             {/* Status Transition Form */}
+            {officerOptions.length === 0 ? (
+              <p className="rounded-2xl border border-line bg-page p-4 text-xs text-fg-muted">
+                No action is needed from you at this step. The complaint is with another role.
+              </p>
+            ) : (
             <form onSubmit={handleUpdateStatus} className="p-5 rounded-2xl bg-page border border-info/30 space-y-3 text-xs">
               <h4 className="font-bold text-sm text-fg">Update Lifecycle Status & Remarks</h4>
               
@@ -244,12 +262,9 @@ export const OfficerDashboard: React.FC = () => {
                     onChange={(e) => setTransitionStatus(e.target.value as ComplaintStatus)}
                     className="w-full px-3 py-2 rounded-xl bg-card border border-line text-fg outline-none focus:border-info"
                   >
-                    <option value="UNDER_REVIEW">UNDER REVIEW</option>
-                    <option value="ASSIGNED">ASSIGNED (Dispatch Crew)</option>
-                    <option value="IN_PROGRESS">IN PROGRESS</option>
-                    <option value="RESOLVED">RESOLVED (Work Completed)</option>
-                    <option value="ON_HOLD">ON HOLD</option>
-                    <option value="REJECTED">REJECTED</option>
+                    {officerOptions.map((s) => (
+                      <option key={s} value={s}>{NEXT_STATUS_LABEL[s] ?? s}</option>
+                    ))}
                   </select>
                 </div>
 
@@ -277,6 +292,7 @@ export const OfficerDashboard: React.FC = () => {
                 </button>
               </div>
             </form>
+            )}
 
             <ComplaintTimeline
               status={selectedComplaint.status}

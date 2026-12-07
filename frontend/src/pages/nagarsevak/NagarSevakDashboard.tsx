@@ -120,6 +120,8 @@ export const NagarSevakDashboard: React.FC = () => {
 
   const openComplaint = (c: Complaint) => {
     setSelectedComplaint(c);
+    // The list copy has no status history; load the full record for the timeline.
+    api.getComplaint(c.id).then(setSelectedComplaint).catch(() => {});
     setTransitionStatus((NS_NEXT[c.status] ?? [])[0] ?? '');
     setStatusRemarks('');
     setEngineerId(c.assigned_engineer_id || '');

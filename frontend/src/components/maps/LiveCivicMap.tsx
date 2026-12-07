@@ -33,6 +33,7 @@ const PENDING_STROKE = '#D99123';
 const STATUS_COLOR: Record<ComplaintStatus, string> = {
   SUBMITTED: '#D64545',
   UNDER_REVIEW: '#D64545',
+  VERIFIED_BY_OFFICER: '#D99123',
   APPROVED_BY_NAGAR_SEVAK: '#D99123',
   REOPENED: '#D64545',
   REWORK: '#D64545',
@@ -48,7 +49,7 @@ const STATUS_COLOR: Record<ComplaintStatus, string> = {
 const STATUS_OPTIONS: ComplaintStatus[] = [
   'SUBMITTED',
   'UNDER_REVIEW',
-  'APPROVED_BY_NAGAR_SEVAK',
+  'VERIFIED_BY_OFFICER',
   'ASSIGNED',
   'IN_PROGRESS',
   'ON_HOLD',

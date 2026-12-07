@@ -13,7 +13,7 @@ interface ComplaintTimelineProps {
 
 const ORDERED_STEPS: { status: ComplaintStatus; label: string; desc: string }[] = [
   { status: 'SUBMITTED', label: 'Submitted', desc: 'Received & ID Issued' },
-  { status: 'APPROVED_BY_NAGAR_SEVAK', label: 'Verified', desc: 'Nagar Sevak Triage' },
+  { status: 'VERIFIED_BY_OFFICER', label: 'Verified', desc: 'Officer Verified' },
   { status: 'ASSIGNED', label: 'Assigned', desc: 'Engineer Dispatched' },
   { status: 'IN_PROGRESS', label: 'In Progress', desc: 'Active On-Site Work' },
   { status: 'WORK_COMPLETED_PENDING_VERIFICATION', label: 'Work Review', desc: 'Official Verification' },
@@ -30,7 +30,7 @@ export const ComplaintTimeline: React.FC<ComplaintTimelineProps> = ({
 }) => {
   const getStepIndex = (s: ComplaintStatus) => {
     if (s === 'REJECTED') return -1;
-    if (s === 'UNDER_REVIEW') return 1;
+    if (s === 'UNDER_REVIEW' || s === 'APPROVED_BY_NAGAR_SEVAK') return 1;
     if (s === 'ON_HOLD' || s === 'REWORK' || s === 'REOPENED') return 3;
     return ORDERED_STEPS.findIndex((step) => step.status === s);
   };

@@ -97,10 +97,14 @@
   background: rgb(var(--c-fg-muted));
 }
 
-/* Leaflet: tokens instead of hard-coded map colours */
-.leaflet-container {
+/* Leaflet: tokens instead of hard-coded map colours.
+   :where() keeps this at zero specificity so a map's own size class (h-64,
+   h-[360px]) wins; otherwise height:100% collapsed the location picker. */
+:where(.leaflet-container) {
   width: 100%;
   height: 100%;
+}
+.leaflet-container {
   background-color: rgb(var(--c-card-muted));
   font-family: 'Inter', sans-serif;
 }
