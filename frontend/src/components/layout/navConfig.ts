@@ -59,6 +59,7 @@ export const NAV_BY_ROLE: Record<Role, NavGroup[]> = {
       items: [
         item('My Complaints', '/citizen', ClipboardList),
         item('Report Issue', '/citizen/report', PlusCircle),
+        item('Feedback', '/citizen/feedback', MessageSquare),
       ],
     },
     { label: 'City', items: [PROJECTS, REELS, ANNOUNCEMENTS, CLEANING, DIRECTORY, EMERGENCY] },

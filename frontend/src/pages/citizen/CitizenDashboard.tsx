@@ -7,6 +7,7 @@ import { LoadErrorBanner } from '../../components/common/LoadErrorBanner';
 import { Complaint, Announcement } from '../../types';
 import { ComplaintCard } from '../../components/complaints/ComplaintCard';
 import { ComplaintForm } from '../../components/complaints/ComplaintForm';
+import { CitizenFeedbackPanel } from '../../components/feedback/CitizenFeedbackPanel';
 import { ComplaintTimeline } from '../../components/complaints/ComplaintTimeline';
 import { LiveCivicMap } from '../../components/maps/LazyCivicMap';
 import { StatusBadge } from '../../components/common/StatusBadge';
@@ -18,7 +19,7 @@ import {
   ShieldCheck, RefreshCw, X, AlertTriangle
 } from 'lucide-react';
 
-const CITIZEN_SECTIONS: Record<string, 'OVERVIEW' | 'SUBMIT'> = { '': 'OVERVIEW', report: 'SUBMIT' };
+const CITIZEN_SECTIONS: Record<string, 'OVERVIEW' | 'SUBMIT' | 'FEEDBACK'> = { '': 'OVERVIEW', report: 'SUBMIT', feedback: 'FEEDBACK' };
 
 export const CitizenDashboard: React.FC = () => {
   const { user } = useAuth();
@@ -123,6 +124,9 @@ export const CitizenDashboard: React.FC = () => {
           />
         </div>
       )}
+
+      {/* Sub-View: Feedback to the ward */}
+      {activeView === 'FEEDBACK' && <CitizenFeedbackPanel />}
 
       {/* Sub-View: Overview */}
       {activeView === 'OVERVIEW' && (
