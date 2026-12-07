@@ -139,16 +139,7 @@ async def seed_database():
                 "designation": "Executive Road Infrastructure Engineer",
                 "phone": "+91 98200 11003",
             },
-            {
-                "email": "contractor.apex@civiclink.gov.in",
-                "name": "Ramesh Patel",
-                "role": RoleEnum.CONTRACTOR,
-                "ward_id": ward_objects[12].id,
-                "dept_id": None,
-                "org": "Apex Municipal Infrastructure Ltd.",
-                "designation": "Principal Government Contractor",
-                "phone": "+91 98200 11004",
-            },
+         
             {
                 "email": "citizen.aarav@gmail.com",
                 "name": " Aarav Mehta",
@@ -198,7 +189,7 @@ async def seed_database():
             expected_completion=date(2026, 11, 30),
             nagar_sevak_id=user_objects["nagarsevak.ward12@civiclink.gov.in"].id,
             engineer_id=user_objects["engineer.roads@civiclink.gov.in"].id,
-            contractor_id=user_objects["contractor.apex@civiclink.gov.in"].id,
+            contractor_id=None,
             cover_image_url="https://images.unsplash.com/photo-1519501025264-65ba15a82390?auto=format&fit=crop&w=1000&q=80",
         )
         session.add(proj1)
@@ -213,9 +204,9 @@ async def seed_database():
         # Updates for Project 1
         upd1 = ProjectUpdate(
             project_id=proj1.id,
-            author_id=user_objects["contractor.apex@civiclink.gov.in"].id,
-            author_name=" Ramesh Patel (Contractor)",
-            author_role="CONTRACTOR",
+            author_id=user_objects["engineer.roads@civiclink.gov.in"].id,
+            author_name="Ananya Roy (Engineer)",
+            author_role="ENGINEER",
             title="Poles Erected on West Corridor (Section A-D)",
             summary="84 out of 120 intelligent lighting masts successfully installed with structural integrity sign-off from Municipal Engineers.",
             progress_pct_reported=65.0,
@@ -240,7 +231,7 @@ async def seed_database():
             actual_completion=date(2026, 7, 10),
             nagar_sevak_id=user_objects["nagarsevak.ward12@civiclink.gov.in"].id,
             engineer_id=user_objects["engineer.roads@civiclink.gov.in"].id,
-            contractor_id=user_objects["contractor.apex@civiclink.gov.in"].id,
+            contractor_id=None,
             cover_image_url="https://images.unsplash.com/photo-1519331379826-f10be5486c6f?auto=format&fit=crop&w=1000&q=80",
         )
         session.add(proj2)
@@ -488,7 +479,7 @@ async def seed_database():
                 "is_elected": False,
             },
             {
-                "name": "[DEMO] Ananya Roy",
+                "name": "Ananya Roy",
                 "desig": "Executive Roads Engineer",
                 "dept": "Roads & Infrastructure",
                 "ward": "Central Zone",

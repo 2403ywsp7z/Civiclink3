@@ -26,6 +26,9 @@ from app.schemas.complaint import (
 from app.services.audit import audit_logger
 from app.services.evidence_verification import evidence_verifier
 from app.services.storage import storage_service
+from app.core.complaint_workflow import (
+    check_transition, REMARKS_REQUIRED, CITIZEN_MESSAGES, complaint_link,
+)
 
 router = APIRouter(prefix="/complaints", tags=["Complaints"])
 
@@ -263,7 +266,11 @@ async def check_duplicate_complaint(
             Complaint.latitude.between(lat - deg_lat, lat + deg_lat),
             Complaint.longitude.between(lon - deg_lon, lon + deg_lon),
             Complaint.created_at >= cutoff_date,
-            Complaint.status.notin_([ComplaintStatusEnum.REJECTED, ComplaintStatusEnum.CLOSED]),
+            Complaint.status.notin_([
+                ComplaintStatusEnum.REJECTED,
+                ComplaintStatusEnum.CLOSED,
+                ComplaintStatusEnum.RESOLVED,
+            ]),
         )
     ).order_by(desc(Complaint.created_at)).limit(5)
 
@@ -442,41 +449,25 @@ async def create_complaint(
         title="Complaint Submitted",
         message=f"Your complaint '{payload.title}' has been registered with tracking number {tracking_no}.",
         type="COMPLAINT_UPDATE",
-        link_url=f"/complaints/{new_complaint.id}",
+        link_url=complaint_link(new_complaint),
     )
     db.add(notif)
 
-    # Notify Nagar Sevak of the Ward
-    ns_res = await db.execute(
-        select(User).where(and_(User.role == RoleEnum.NAGAR_SEVAK, User.ward_id == payload.ward_id))
-    )
-    nagar_sevaks = ns_res.scalars().all()
-    for ns in nagar_sevaks:
-        db.add(Notification(
-            user_id=ns.id,
-            title="New Ward Complaint",
-            message=f"New grievance #{tracking_no} submitted in your ward: '{payload.title}'.",
-            type="COMPLAINT_UPDATE",
-            link_url=f"/complaints/{new_complaint.id}",
-        ))
-
-    # Notify Officers/Engineers in the department
+      # Naya complaint pehle sirf Officer ke paas jata hai (department ke, na mile to sab officers)
+    off_stmt = select(User).where(User.role == RoleEnum.OFFICER)
     if dept_id:
-        dept_officials_res = await db.execute(
-            select(User).where(and_(
-                or_(User.role == RoleEnum.OFFICER, User.role == RoleEnum.ENGINEER),
-                User.department_id == dept_id
-            ))
-        )
-        for official in dept_officials_res.scalars().all():
-            db.add(Notification(
-                user_id=official.id,
-                title="New Department Complaint",
-                message=f"New issue #{tracking_no} assigned to your department queue: '{payload.title}'.",
-                type="COMPLAINT_UPDATE",
-                link_url=f"/complaints/{new_complaint.id}",
-            ))
-
+        off_stmt = off_stmt.where(User.department_id == dept_id)
+    officers = (await db.execute(off_stmt)).scalars().all()
+    if not officers:
+        officers = (await db.execute(select(User).where(User.role == RoleEnum.OFFICER))).scalars().all()
+    for off in officers:
+        db.add(Notification(
+            user_id=off.id,
+            title="New complaint to verify",
+            message=f"New complaint #{tracking_no} needs verification: '{payload.title}'.",
+            type="COMPLAINT_UPDATE",
+            link_url=complaint_link(new_complaint),
+        ))
     await db.commit()
     await db.refresh(new_complaint)
 
@@ -520,111 +511,113 @@ async def update_complaint_status(
     db: AsyncSession = Depends(get_db)
 ):
     """
-    Transition complaint status along official lifecycle:
-    SUBMITTED -> UNDER_REVIEW -> ASSIGNED -> IN_PROGRESS -> ON_HOLD -> RESOLVED -> CLOSED / REJECTED
+    Citizen -> Officer (verify) -> Nagar Sevak (assign engineer) -> Engineer (work)
+    -> Officer (confirm) -> Citizen (notified). Rules: app/core/complaint_workflow.py
     """
-    # Citizens can only CLOSE their own complaints
-    if current_user.role == RoleEnum.CITIZEN and payload.status != ComplaintStatusEnum.CLOSED:
-        raise HTTPException(status_code=403, detail="Citizens can only close or reopen their own complaints.")
-
-    stmt = select(Complaint).where(Complaint.id == complaint_id)
-    result = await db.execute(stmt)
+    result = await db.execute(select(Complaint).where(Complaint.id == complaint_id))
     complaint = result.scalars().first()
-
     if not complaint:
         raise HTTPException(status_code=404, detail="Complaint not found.")
-
-    # Scope check for every role (see app/core/complaint_scope.py)
     if not can_access_complaint(current_user, complaint):
         raise HTTPException(status_code=403, detail="This complaint is outside your assigned scope.")
 
     old_status = complaint.status
-    complaint.status = payload.status
-    complaint.updated_at = datetime.now(timezone.utc)
+    new_status = payload.status
 
-    if payload.assigned_officer_id:
-        complaint.assigned_officer_id = payload.assigned_officer_id
-    if payload.assigned_engineer_id:
-        complaint.assigned_engineer_id = payload.assigned_engineer_id
+    error = check_transition(current_user.role, old_status, new_status)
+    if error:
+        raise HTTPException(status_code=409, detail=error)
+
+    remarks = (payload.remarks or "").strip()
+    if new_status in REMARKS_REQUIRED and not remarks:
+        raise HTTPException(status_code=422, detail="Remarks are required for this action.")
+
+    if new_status == ComplaintStatusEnum.ASSIGNED:
+        if not payload.assigned_engineer_id:
+            raise HTTPException(status_code=422, detail="Select an engineer to assign.")
+        eng = (await db.execute(select(User).where(User.id == payload.assigned_engineer_id))).scalars().first()
+        if not eng or eng.role != RoleEnum.ENGINEER or not eng.is_active:
+            raise HTTPException(status_code=422, detail="Selected user is not an active engineer.")
+        if complaint.department_id and eng.department_id and eng.department_id != complaint.department_id:
+            raise HTTPException(status_code=422, detail="Engineer belongs to a different department.")
+        complaint.assigned_engineer_id = eng.id
+
+    if new_status == ComplaintStatusEnum.WORK_COMPLETED_PENDING_VERIFICATION:
+        if not (payload.resolution_notes or "").strip():
+            raise HTTPException(status_code=422, detail="Describe the completed work before submitting.")
+
+    if new_status == ComplaintStatusEnum.VERIFIED_BY_OFFICER and current_user.role == RoleEnum.OFFICER:
+        complaint.assigned_officer_id = current_user.id
+
     if payload.resolution_notes:
         complaint.resolution_notes = payload.resolution_notes
     if payload.resolution_evidence_url:
         complaint.resolution_evidence_url = payload.resolution_evidence_url
 
-    if payload.status == ComplaintStatusEnum.RESOLVED:
-        complaint.resolved_at = datetime.now(timezone.utc)
+    now = datetime.now(timezone.utc)
+    complaint.status = new_status
+    complaint.updated_at = now
+    if new_status == ComplaintStatusEnum.RESOLVED:
+        complaint.resolved_at = now
+    elif new_status == ComplaintStatusEnum.REOPENED:
+        complaint.resolved_at = None
 
-    # Record history
-    history_entry = ComplaintStatusHistory(
+    db.add(ComplaintStatusHistory(
         complaint_id=complaint.id,
         from_status=old_status,
-        to_status=payload.status,
-        remarks=payload.remarks or f"Status updated from {old_status.value} to {payload.status.value}",
+        to_status=new_status,
+        remarks=remarks or f"Status updated from {old_status.value} to {new_status.value}",
         changed_by_id=current_user.id,
         changed_by_name=current_user.full_name,
         changed_by_role=current_user.role.value,
-    )
-    db.add(history_entry)
+    ))
 
-    # Notify Citizen
+    # --- Notifications ---
+    link = complaint_link(complaint)
+    tn = complaint.tracking_number
+
+    # Citizen: har step par. RESOLVED par alag type, taaki popup dikhe.
     if complaint.citizen_id != current_user.id:
+        title, text = CITIZEN_MESSAGES.get(
+            new_status, (f"Complaint status: {new_status.value}", "Your complaint was updated."))
         db.add(Notification(
             user_id=complaint.citizen_id,
-            title=f"Complaint Status: {payload.status.value}",
-            message=f"Your complaint #{complaint.tracking_number} has moved to {payload.status.value}. Remarks: {payload.remarks or 'Updated by municipal team.'}",
-            type="COMPLAINT_UPDATE",
-            link_url=f"/complaints/{complaint.id}",
+            title=title,
+            message=f"#{tn}: {text}" + (f" Remarks: {remarks}" if remarks else ""),
+            type="COMPLAINT_RESOLVED" if new_status == ComplaintStatusEnum.RESOLVED else "COMPLAINT_UPDATE",
+            link_url=link,
         ))
 
-    # Notify Ward Nagar Sevaks (if actor is officer/engineer/contractor)
-    if current_user.role != RoleEnum.NAGAR_SEVAK and complaint.ward_id:
-        ns_res = await db.execute(
-            select(User).where(and_(User.role == RoleEnum.NAGAR_SEVAK, User.ward_id == complaint.ward_id))
-        )
-        for ns in ns_res.scalars().all():
-            if ns.id != current_user.id:
-                db.add(Notification(
-                    user_id=ns.id,
-                    title=f"Ward Issue Updated ({payload.status.value})",
-                    message=f"Complaint #{complaint.tracking_number} updated to {payload.status.value} by {current_user.full_name} ({current_user.role.value}).",
-                    type="COMPLAINT_UPDATE",
-                    link_url=f"/complaints/{complaint.id}",
-                ))
+    # Staff: sirf agle role ko
+    staff = []  # (user_id, title, message)
+    if new_status == ComplaintStatusEnum.VERIFIED_BY_OFFICER:
+        ns_ids = (await db.execute(
+            select(User.id).where(and_(User.role == RoleEnum.NAGAR_SEVAK, User.ward_id == complaint.ward_id))
+        )).scalars().all()
+        staff += [(i, "Verified complaint awaiting assignment",
+                   f"#{tn} was verified by an officer. Assign an engineer.") for i in ns_ids]
+    elif new_status in (ComplaintStatusEnum.ASSIGNED, ComplaintStatusEnum.REWORK) and complaint.assigned_engineer_id:
+        staff.append((complaint.assigned_engineer_id, "Complaint assigned to you",
+                      f"#{tn} needs your attention."))
+    elif new_status == ComplaintStatusEnum.WORK_COMPLETED_PENDING_VERIFICATION and complaint.assigned_officer_id:
+        staff.append((complaint.assigned_officer_id, "Completed work awaiting verification",
+                      f"#{tn}: the engineer reports the work is complete."))
+    for uid, t, m in staff:
+        if uid != current_user.id:
+            db.add(Notification(user_id=uid, title=t, message=m, type="COMPLAINT_UPDATE", link_url=link))
 
-    # Notify Assigned Engineer / Officer if assigned
-    if payload.assigned_engineer_id and payload.assigned_engineer_id != current_user.id:
-        db.add(Notification(
-            user_id=payload.assigned_engineer_id,
-            title="Complaint Assigned to You",
-            message=f"Complaint #{complaint.tracking_number} has been assigned to you for technical resolution.",
-            type="COMPLAINT_UPDATE",
-            link_url=f"/complaints/{complaint.id}",
-        ))
-
-    if payload.assigned_officer_id and payload.assigned_officer_id != current_user.id:
-        db.add(Notification(
-            user_id=payload.assigned_officer_id,
-            title="Complaint Assigned",
-            message=f"Complaint #{complaint.tracking_number} has been assigned under your supervision.",
-            type="COMPLAINT_UPDATE",
-            link_url=f"/complaints/{complaint.id}",
-        ))
+    # TODO (Phase 4): RESOLVED par email/SMS service yahin call hogi.
 
     await db.commit()
     await db.refresh(complaint)
 
     await audit_logger.log_action(
-        db=db,
-        actor=current_user,
-        action="COMPLAINT_STATUS_UPDATE",
-        module="complaints",
+        db=db, actor=current_user, action="COMPLAINT_STATUS_UPDATE", module="complaints",
         record_id=complaint.id,
         previous_state={"status": old_status.value},
-        new_state={"status": payload.status.value, "remarks": payload.remarks}
+        new_state={"status": new_status.value, "remarks": remarks},
     )
-
     return serialize_complaint_detail(complaint, current_user)
-
 
 @router.post("/{complaint_id}/rating", response_model=ComplaintDetailResponse)
 async def submit_citizen_rating(
@@ -643,6 +636,9 @@ async def submit_citizen_rating(
 
     if complaint.citizen_id != current_user.id and current_user.role != RoleEnum.ADMIN:
         raise HTTPException(status_code=403, detail="Only the reporting citizen can submit rating.")
+
+    if complaint.status not in (ComplaintStatusEnum.RESOLVED, ComplaintStatusEnum.CLOSED):
+        raise HTTPException(status_code=409, detail="You can rate a complaint only after it is resolved.")
 
     complaint.citizen_rating = payload.rating
     complaint.citizen_feedback = payload.feedback
