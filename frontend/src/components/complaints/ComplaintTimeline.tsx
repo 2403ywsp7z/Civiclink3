@@ -12,12 +12,13 @@ interface ComplaintTimelineProps {
 }
 
 const ORDERED_STEPS: { status: ComplaintStatus; label: string; desc: string }[] = [
-  { status: 'SUBMITTED', label: 'Submitted', desc: 'Received & GPS Logged' },
-  { status: 'UNDER_REVIEW', label: 'Under Review', desc: 'Department Assessment' },
-  { status: 'ASSIGNED', label: 'Assigned', desc: 'Officer & Engineer Dispatched' },
-  { status: 'IN_PROGRESS', label: 'In Progress', desc: 'Active On-Site Resolution' },
-  { status: 'RESOLVED', label: 'Resolved', desc: 'Evidence Uploaded by Team' },
-  { status: 'CLOSED', label: 'Citizen Confirmed', desc: 'Closed with Rating' },
+  { status: 'SUBMITTED', label: 'Submitted', desc: 'Received & ID Issued' },
+  { status: 'APPROVED_BY_NAGAR_SEVAK', label: 'Verified', desc: 'Nagar Sevak Triage' },
+  { status: 'ASSIGNED', label: 'Assigned', desc: 'Engineer Dispatched' },
+  { status: 'IN_PROGRESS', label: 'In Progress', desc: 'Active On-Site Work' },
+  { status: 'WORK_COMPLETED_PENDING_VERIFICATION', label: 'Work Review', desc: 'Official Verification' },
+  { status: 'RESOLVED', label: 'Resolved', desc: 'Approved by Official' },
+  { status: 'CLOSED', label: 'Confirmed', desc: 'Citizen Rated & Closed' },
 ];
 
 const statusLabel = (value: string) => value.toLowerCase().split('_').map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
@@ -29,12 +30,12 @@ export const ComplaintTimeline: React.FC<ComplaintTimelineProps> = ({
 }) => {
   const getStepIndex = (s: ComplaintStatus) => {
     if (s === 'REJECTED') return -1;
-    if (s === 'ON_HOLD') return 2;
-    if (s === 'REOPENED') return 3;
+    if (s === 'UNDER_REVIEW') return 1;
+    if (s === 'ON_HOLD' || s === 'REWORK' || s === 'REOPENED') return 3;
     return ORDERED_STEPS.findIndex((step) => step.status === s);
   };
 
-  const currentIndex = getStepIndex(status);
+  const currentIndex = isClosedByCitizen ? ORDERED_STEPS.length - 1 : getStepIndex(status);
 
   return (
     <div className="p-6 rounded-2xl bg-card/90 border border-primary/20 shadow-xl">

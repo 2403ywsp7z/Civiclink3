@@ -105,7 +105,7 @@ async def seed_database():
         users_data = [
             {
                 "email": "admin@civiclink.gov.in",
-                "name": "[DEMO] Rajesh Sharma",
+                "name": " Rajesh Sharma",
                 "role": RoleEnum.ADMIN,
                 "ward_id": None,
                 "dept_id": None,
@@ -114,7 +114,7 @@ async def seed_database():
             },
             {
                 "email": "nagarsevak.ward12@civiclink.gov.in",
-                "name": "[DEMO] Priya Deshmukh",
+                "name": "Priya Deshmukh",
                 "role": RoleEnum.NAGAR_SEVAK,
                 "ward_id": ward_objects[12].id,
                 "dept_id": None,
@@ -123,7 +123,7 @@ async def seed_database():
             },
             {
                 "email": "officer.sanitation@civiclink.gov.in",
-                "name": "[DEMO] Vikram Malhotra",
+                "name": " Vikram Malhotra",
                 "role": RoleEnum.OFFICER,
                 "ward_id": ward_objects[12].id,
                 "dept_id": dept_objects["SAN"].id,
@@ -132,7 +132,7 @@ async def seed_database():
             },
             {
                 "email": "engineer.roads@civiclink.gov.in",
-                "name": "[DEMO] Ananya Roy",
+                "name": "Ananya Roy",
                 "role": RoleEnum.ENGINEER,
                 "ward_id": ward_objects[12].id,
                 "dept_id": dept_objects["RDS"].id,
@@ -141,7 +141,7 @@ async def seed_database():
             },
             {
                 "email": "contractor.apex@civiclink.gov.in",
-                "name": "[DEMO] Ramesh Patel",
+                "name": "Ramesh Patel",
                 "role": RoleEnum.CONTRACTOR,
                 "ward_id": ward_objects[12].id,
                 "dept_id": None,
@@ -151,7 +151,7 @@ async def seed_database():
             },
             {
                 "email": "citizen.aarav@gmail.com",
-                "name": "[DEMO] Aarav Mehta",
+                "name": " Aarav Mehta",
                 "role": RoleEnum.CITIZEN,
                 "ward_id": ward_objects[12].id,
                 "dept_id": None,
@@ -183,7 +183,7 @@ async def seed_database():
         # 4. Seed Projects
         proj1 = Project(
             code="PRJ-W12-001",
-            title="[DEMO] Central Promenade Smart LED & Solar Grid",
+            title="Central Promenade Smart LED & Solar Grid",
             description="Complete overhaul of streetlighting on 4.5km arterial corridor with intelligent IoT dimming and solar battery backups.",
             ward_id=ward_objects[12].id,
             department_id=dept_objects["PWR"].id,
@@ -214,7 +214,7 @@ async def seed_database():
         upd1 = ProjectUpdate(
             project_id=proj1.id,
             author_id=user_objects["contractor.apex@civiclink.gov.in"].id,
-            author_name="[DEMO] Ramesh Patel (Contractor)",
+            author_name=" Ramesh Patel (Contractor)",
             author_role="CONTRACTOR",
             title="Poles Erected on West Corridor (Section A-D)",
             summary="84 out of 120 intelligent lighting masts successfully installed with structural integrity sign-off from Municipal Engineers.",
@@ -224,7 +224,7 @@ async def seed_database():
 
         proj2 = Project(
             code="PRJ-W12-002",
-            title="[DEMO] Model Community Park & Rainwater Recharge Well",
+            title="Model Community Park & Rainwater Recharge Well",
             description="Rejuvenation of 3-acre public garden with automated drip irrigation, native botanical canopy, and 500,000L groundwater percolation wells.",
             ward_id=ward_objects[12].id,
             department_id=dept_objects["SAN"].id,
@@ -248,7 +248,7 @@ async def seed_database():
         # 5. Seed Complaints
         c1 = Complaint(
             tracking_number="CIV-2026-10492",
-            title="[DEMO] Hazardous Pothole Near Central Market Bus Stop",
+            title=" Hazardous Pothole Near Central Market Bus Stop",
             description="Deep pothole causing sudden braking and near-misses for two-wheelers during evening rush hours.",
             category=ComplaintCategoryEnum.ROADS_POTHOLES,
             status=ComplaintStatusEnum.IN_PROGRESS,
@@ -313,7 +313,7 @@ async def seed_database():
         # Complaint 2 (Resolved)
         c2 = Complaint(
             tracking_number="CIV-2026-10488",
-            title="[DEMO] Overflowing Waste Bin at Flower Market Alley",
+            title="Overflowing Waste Bin at Flower Market Alley",
             description="Commercial garbage container overflowing, attracting stray animals and blocking pedestrian walkway.",
             category=ComplaintCategoryEnum.GARBAGE_WASTE,
             status=ComplaintStatusEnum.CLOSED,
@@ -336,7 +336,7 @@ async def seed_database():
 
         # 6. Seed Development Reels
         reel1 = DevelopmentReel(
-            title="[DEMO] New Road & Storm Drain Overhaul — Ward 12",
+            title="New Road & Storm Drain Overhaul — Ward 12",
             description="Transforming the main transit spine with anti-skid mastic asphalt, underground utility ducts, and flood-proof box drains.",
             video_url="https://assets.mixkit.co/videos/preview/mixkit-top-aerial-shot-of-city-traffic-at-night-41551-large.mp4",
             thumbnail_url="https://images.unsplash.com/photo-1578916171728-46686eac8d58?auto=format&fit=crop&w=600&q=80",
@@ -354,7 +354,7 @@ async def seed_database():
             shares_count=54,
         )
         reel2 = DevelopmentReel(
-            title="[DEMO] Community Park Inauguration & Solar Walkway",
+            title=" Community Park Inauguration & Solar Walkway",
             description="Watch the community celebration as Ward 12 gets a vibrant 3-acre green lung with jogging tracks and rainwater harvesting.",
             video_url="https://assets.mixkit.co/videos/preview/mixkit-urban-traffic-in-a-busy-city-at-night-41552-large.mp4",
             thumbnail_url="https://images.unsplash.com/photo-1519331379826-f10be5486c6f?auto=format&fit=crop&w=600&q=80",
@@ -375,7 +375,7 @@ async def seed_database():
 
         # 7. Seed Announcements
         a1 = Announcement(
-            title="[DEMO] Automated Waste Segregation Drive & Bin Distribution",
+            title=" Automated Waste Segregation Drive & Bin Distribution",
             content="Starting this Wednesday, municipal green and blue bins will be distributed to every residential society in Ward 12. Wet and dry waste separation is now mandatory.",
             ward_id=ward_objects[12].id,
             department_id=dept_objects["SAN"].id,

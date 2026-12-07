@@ -36,6 +36,12 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
             <AlertTriangle className="w-3 h-3" /> Under Review
           </span>
         );
+      case 'APPROVED_BY_NAGAR_SEVAK':
+        return (
+          <span className={`inline-flex items-center gap-1.5 rounded-full font-medium bg-info/15 text-info border border-info/30 ${pad}`}>
+            <ShieldCheck className="w-3 h-3" /> Verified by Nagar Sevak
+          </span>
+        );
       case 'ASSIGNED':
         return (
           <span className={`inline-flex items-center gap-1.5 rounded-full font-medium bg-info/15 text-info border border-info/30 ${pad}`}>
@@ -46,6 +52,30 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
         return (
           <span className={`inline-flex items-center gap-1.5 rounded-full font-medium bg-primary/15 text-primary border border-primary/30 ${pad}`}>
             <span className="w-1.5 h-1.5 rounded-full bg-primary animate-ping" /> In Progress
+          </span>
+        );
+      case 'ON_HOLD':
+        return (
+          <span className={`inline-flex items-center gap-1.5 rounded-full font-medium bg-warning/15 text-warning border border-warning/30 ${pad}`}>
+            <Clock className="w-3 h-3" /> On Hold
+          </span>
+        );
+      case 'WORK_COMPLETED_PENDING_VERIFICATION':
+        return (
+          <span className={`inline-flex items-center gap-1.5 rounded-full font-medium bg-warning/15 text-warning border border-warning/30 ${pad}`}>
+            <ShieldQuestion className="w-3 h-3" /> Pending Review
+          </span>
+        );
+      case 'REWORK':
+        return (
+          <span className={`inline-flex items-center gap-1.5 rounded-full font-medium bg-danger/15 text-danger border border-danger/30 ${pad}`}>
+            <AlertTriangle className="w-3 h-3" /> Rework Required
+          </span>
+        );
+      case 'REOPENED':
+        return (
+          <span className={`inline-flex items-center gap-1.5 rounded-full font-medium bg-warning/15 text-warning border border-warning/30 ${pad}`}>
+            <AlertTriangle className="w-3 h-3" /> Reopened
           </span>
         );
       case 'RESOLVED':

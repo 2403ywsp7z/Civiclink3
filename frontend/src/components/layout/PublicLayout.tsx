@@ -23,6 +23,7 @@ const HEADER_LINKS = [
   { to: '/#services', label: 'Citizen Services' },
   { to: '/services/ROADS_POTHOLES', label: 'Report an Issue' },
   { to: '/track', label: 'Track Complaints' },
+  { to: '/preview/complaints', label: 'Workflow Preview' },
   { to: '/wards', label: 'Ward Information' },
   { to: '/emergency', label: 'Emergency Services' },
   { to: '/aaple-sarkar', label: 'Aaple Sarkar' },

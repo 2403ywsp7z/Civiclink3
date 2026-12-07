@@ -17,10 +17,13 @@ export type ComplaintCategory =
 export type ComplaintStatus =
   | 'SUBMITTED'
   | 'UNDER_REVIEW'
+  | 'APPROVED_BY_NAGAR_SEVAK'
   | 'ASSIGNED'
   | 'IN_PROGRESS'
   | 'ON_HOLD'
+  | 'WORK_COMPLETED_PENDING_VERIFICATION'
   | 'RESOLVED'
+  | 'REWORK'
   | 'REOPENED'
   | 'CLOSED'
   | 'REJECTED';
